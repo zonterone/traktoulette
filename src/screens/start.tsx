@@ -7,23 +7,34 @@ import { NO_FILTERS, pool } from "../picker";
 import { thisYear, today } from "../today";
 import { FilterWord } from "../ui/filter-word";
 import { IconButton } from "../ui/icon-button";
+import { LastPick } from "../ui/last-pick";
 import { Message } from "../ui/message";
 import { SpinButton } from "../ui/spin-button";
 import { TextAction } from "../ui/text-action";
+import { useSpin } from "../use-spin";
 import { useWatchlist } from "../use-watchlist";
 import { FilterPanel } from "./filter-panel";
 
 const Ready = ({ isEditing }: { isEditing: boolean }) => {
   const { device } = useRouteContext({ from: "__root__" });
-  const { filters, saveFilters } = useStore(device);
+  const saveFilters = useStore(device, (state) => state.saveFilters);
+  const navigate = useNavigate();
   const { data = [], isFetching, isError, refetch } = useWatchlist();
-  const size = pool(data, today(), filters).length;
+  const { size, spin } = useSpin();
   const total = pool(data, today(), NO_FILTERS).length;
+  const lastPick = !isEditing && <LastPick />;
+
+  const open = () => {
+    spin();
+    void navigate({ to: "/movie" });
+  };
 
   return match({ size, total, isFetching, isError })
     .with({ size: P.number.positive() }, () => (
-      // TODO(#6): spin
-      <SpinButton disabled>{`Spin (${size})`}</SpinButton>
+      <>
+        {lastPick}
+        <SpinButton onClick={open}>{`Spin (${size})`}</SpinButton>
+      </>
     ))
     .with({ total: P.number.positive() }, () => (
       <>
@@ -34,11 +45,21 @@ const Ready = ({ isEditing }: { isEditing: boolean }) => {
             action={<TextAction label="Reset" onClick={() => saveFilters(NO_FILTERS)} />}
           />
         )}
+        {lastPick}
         <SpinButton disabled>Spin (0)</SpinButton>
       </>
     ))
-    .with({ isFetching: true }, () => <SpinButton disabled>Loading</SpinButton>)
-    .with({ isError: true }, () => <NoConnection isEditing={isEditing} onRetry={() => void refetch()} />)
+    .with({ isFetching: true }, () => (
+      <>
+        {lastPick}
+        <SpinButton disabled>Loading</SpinButton>
+      </>
+    ))
+    .with({ isError: true }, () => (
+      <NoConnection isEditing={isEditing} onRetry={() => void refetch()}>
+        {lastPick}
+      </NoConnection>
+    ))
     .with({ isError: false }, () => (
       <>
         {!isEditing && <Message title="Your watchlist is empty" text="Add movies to it on Trakt." />}
@@ -48,9 +69,12 @@ const Ready = ({ isEditing }: { isEditing: boolean }) => {
     .exhaustive();
 };
 
-const NoConnection = ({ isEditing, onRetry }: { isEditing: boolean; onRetry: () => void }) => (
+type NoConnectionProps = { isEditing: boolean; onRetry: () => void; children?: ReactNode };
+
+const NoConnection = ({ isEditing, onRetry, children }: NoConnectionProps) => (
   <>
     {!isEditing && <Message title="Can’t load your watchlist" text="Check your connection." />}
+    {children}
     <SpinButton onClick={onRetry}>Try again</SpinButton>
   </>
 );

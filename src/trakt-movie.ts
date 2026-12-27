@@ -52,8 +52,10 @@ const percent = (rating: unknown, votes: unknown) => {
 const firstPoster = (images: unknown) => {
   const address = hasPosters(images) ? text(images.poster[0]) : null;
   if (address === null) return null;
-  return link(address) ?? `https://${address}`;
+  return (link(address) ?? `https://${address}`).replace("/thumb/", "/medium/");
 };
+
+export const traktPage = ({ slug, id }: Movie) => `https://app.trakt.tv/movies/${slug ?? id}`;
 
 export const parseEntry = (entry: unknown): Movie | null => {
   if (!isMovieEntry(entry)) return null;

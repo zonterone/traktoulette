@@ -28,3 +28,13 @@ const matches = (movie: Movie, { genres, fromYear, toYear, maxMinutes, minPercen
 
 export const pool = (movies: Movie[], today: string, filters: Filters) =>
   movies.filter((movie) => movie.released !== null && movie.released <= today && matches(movie, filters));
+
+export const spin = (movies: Movie[], shown: number[], random: () => number) => {
+  const isOver = movies.every(({ id }) => shown.includes(id));
+  const round = isOver ? shown.filter((id) => !movies.some((movie) => movie.id === id)) : shown;
+  const unseen = movies.filter(({ id }) => !round.includes(id));
+  const others = unseen.filter(({ id }) => id !== shown.at(-1));
+  const candidates = others.length > 0 ? others : unseen;
+  const movie = candidates[Math.floor(random() * candidates.length)];
+  return movie === undefined ? null : { movie, shown: [...round, movie.id] };
+};

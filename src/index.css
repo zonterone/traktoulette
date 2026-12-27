@@ -36,6 +36,16 @@
   }
 }
 
+@utility bg-shade {
+  background-image: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--color-ground) 56%, transparent) 30px,
+    color-mix(in srgb, var(--color-ground) 90%, transparent) 58px,
+    color-mix(in srgb, var(--color-ground) 97%, transparent) 100px,
+    var(--color-ground) 140px
+  );
+}
+
 @layer base {
   *,
   *::before,
