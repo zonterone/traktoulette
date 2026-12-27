@@ -147,6 +147,56 @@ test("a movie Trakt does not know does not hold up the others", async () => {
   expect(sentPaths(trakt).filter((path) => path === "watchlist/remove")).toHaveLength(1);
 });
 
+const shownId = async () => Number((await card()).textContent.replace("Movie ", ""));
+
+test("a movie that Trakt always fails on does not hold up one marked after it", async () => {
+  const { trakt, user } = await openCard([entry(1), entry(2)]);
+  const failing = await shownId();
+  trakt.breakMovie(failing);
+  await watch(user);
+  await pass(8 * SECOND);
+  await user.click(button("Spin again"));
+  await watch(user);
+  await pass(10 * SECOND);
+
+  await sent("Watched");
+  expect(trakt.plays().map(({ id }) => id)).toEqual([3 - failing]);
+});
+
+test("after an outage a movie that Trakt always fails on lets the others through", async () => {
+  const { trakt, user } = await openCard([entry(1), entry(2), entry(3)]);
+  const failing = await shownId();
+  trakt.fail("offline");
+  await watch(user);
+  await user.click(button("Spin again"));
+  await watch(user);
+  await user.click(button("Spin again"));
+  await watch(user);
+  await pass(MINUTE);
+
+  trakt.breakMovie(failing);
+  trakt.recover();
+  await pass(10 * MINUTE);
+
+  const others = [1, 2, 3].filter((id) => id !== failing);
+  expect(trakt.plays().map(({ id }) => id).toSorted()).toEqual(others);
+});
+
+test("while Trakt is down, more unsent choices do not mean more requests", async () => {
+  const { trakt, user } = await openCard([entry(1), entry(2), entry(3)]);
+  trakt.breakWrite("history");
+  await watch(user);
+  await user.click(button("Spin again"));
+  await watch(user);
+  await user.click(button("Spin again"));
+  await watch(user);
+  await pass(10 * SECOND);
+  const before = trakt.attempts().length;
+  await pass(10 * MINUTE);
+
+  expect(trakt.attempts().length - before).toBeLessThan(10);
+});
+
 test("a failed choice does not cut short the 5 seconds of the next one", async () => {
   const { trakt, user } = await openCard([entry(1), entry(2)]);
   trakt.breakWrite("history");

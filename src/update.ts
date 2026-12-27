@@ -1,18 +1,19 @@
-import { fromPromise } from "neverthrow";
+import { fromAsyncThrowable, fromPromise } from "neverthrow";
 import { SESSION } from "./trakt";
+import { isUndoOpen } from "./unsent";
 
 const TAKEOVER_MS = 3000;
 
-// The reload that follows must not cut off a token renewal: Trakt accepts a refresh token only once.
-const apply = (waiting: ServiceWorker) =>
-  navigator.locks.request(
-    SESSION,
-    () =>
-      new Promise<void>((resolve) => {
-        waiting.postMessage("activate");
-        setTimeout(resolve, TAKEOVER_MS);
-      }),
-  );
+// The reload that follows must not cut off an Undo, or a token renewal: Trakt accepts a refresh token only once.
+const apply = fromAsyncThrowable(
+  (waiting: ServiceWorker) =>
+    navigator.locks.request(SESSION, async () => {
+      if (isUndoOpen()) return;
+      waiting.postMessage("activate");
+      await new Promise((resolve) => setTimeout(resolve, TAKEOVER_MS));
+    }),
+  (error) => error,
+);
 
 export const keepUpdated = async (container: ServiceWorkerContainer, start: () => void) => {
   let isControlled = container.controller !== null;
@@ -22,7 +23,8 @@ export const keepUpdated = async (container: ServiceWorkerContainer, start: () =
   });
 
   const known = (await fromPromise(container.getRegistration(), (error) => error)).unwrapOr(undefined);
-  if (known?.waiting) await apply(known.waiting);
+  const waiting = known?.waiting ?? null;
+  if (waiting !== null) await apply(waiting).orTee(console.error);
   start();
 
   const registered = await fromPromise(
@@ -35,7 +37,7 @@ export const keepUpdated = async (container: ServiceWorkerContainer, start: () =
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     if (registration.waiting !== null) {
-      void apply(registration.waiting);
+      void apply(registration.waiting).orTee(console.error);
       return;
     }
     void fromPromise(registration.update(), (error) => error).orTee(console.error);

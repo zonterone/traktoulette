@@ -77,6 +77,7 @@ export const fakeTrakt = () => {
   const historyReads: number[] = [];
   const broken = new Set<Write>();
   const mute = new Set<Write>();
+  const brokenMovies = new Set<number>();
   let restUntilMs = 0;
   let restSeconds = 0;
   const unknownMovies = new Set<number>();
@@ -122,7 +123,8 @@ export const fakeTrakt = () => {
     await writeGate;
     isWriting = false;
     lastWriteEndMs = Date.now();
-    if (broken.has(path)) return new HttpResponse(null, { status: 503 });
+    const isBroken = broken.has(path) || (isMovieBody(body) && brokenMovies.has(body.movies[0].ids.trakt));
+    if (isBroken) return new HttpResponse(null, { status: 503 });
     writes.push({ path, body });
     const response = answer(body);
     await answerGate;
@@ -334,6 +336,9 @@ export const fakeTrakt = () => {
     plays: () => plays,
     breakWrite: (path: Write) => {
       broken.add(path);
+    },
+    breakMovie: (id: number) => {
+      brokenMovies.add(id);
     },
     loseAnswer: (path: Write) => {
       mute.add(path);

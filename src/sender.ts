@@ -2,10 +2,9 @@ import { fromPromise } from "neverthrow";
 import { isMatching, P } from "ts-pattern";
 import type { Choice } from "./choice";
 import type { Trakt } from "./trakt";
-import { UNSENT, type Unsent, type UnsentChoices } from "./unsent";
+import { isDue, isUndoable, MAX_RETRY_MS, UNSENT, type Unsent, type UnsentChoices } from "./unsent";
 
 const FIRST_RETRY_MS = 10_000;
-const MAX_RETRY_MS = 5 * 60_000;
 const SENDING = "traktoulette-sending";
 const CONFIRMED = "traktoulette-confirmed";
 
@@ -15,16 +14,15 @@ const isChoice = isMatching({
   score: P.union(P.number, null),
 });
 
-// The upper limit is for a phone whose clock was set back.
-const isDue = ({ notBeforeMs }: Unsent) => {
-  const waitMs = notBeforeMs - Date.now();
-  return waitMs <= 0 || waitMs > MAX_RETRY_MS;
-};
-
-const isUndoable = (choice: Unsent) => choice.failures === 0 && !isDue(choice);
-
 const firstOfEachMovie = (choices: Unsent[]) =>
   choices.filter(({ movieId }, index) => choices.findIndex((other) => other.movieId === movieId) === index);
+
+// By the last failure: a movie that Trakt always fails on would otherwise be tried first every time.
+const nextOf = (choices: Unsent[]) =>
+  firstOfEachMovie(choices)
+    .filter(isDue)
+    .toSorted((a, b) => (a.failedAtMs ?? 0) - (b.failedAtMs ?? 0))
+    .at(0);
 
 type Options = { unsent: UnsentChoices; trakt: Trakt; confirm: (choice: Choice) => void };
 
@@ -71,8 +69,9 @@ export const keepSending = ({ unsent, trakt, confirm }: Options) => {
     channel.postMessage(choice);
   };
 
-  const postpone = (failures: number, isConcerned: (choice: Unsent) => boolean) => {
-    const notBeforeMs = Date.now() + Math.min(MAX_RETRY_MS, FIRST_RETRY_MS * 2 ** failures);
+  const postpone = (failed: Unsent, isConcerned: (choice: Unsent) => boolean) => {
+    const notBeforeMs = Date.now() + Math.min(MAX_RETRY_MS, FIRST_RETRY_MS * 2 ** failed.failures);
+    patch(failed.id, { failedAtMs: Date.now() });
     unsent.change((choices) =>
       choices.map((choice) =>
         isUndoable(choice) || !isConcerned(choice)
@@ -85,7 +84,7 @@ export const keepSending = ({ unsent, trakt, confirm }: Options) => {
   // Reads the choices again before each step: another tab may have sent or forgotten them.
   const sendDue = async (): Promise<void> => {
     if (signal.aborted) return;
-    const next = firstOfEachMovie(unsent.read()).find(isDue);
+    const next = nextOf(unsent.read());
     if (next === undefined) return;
     const [step] = steps(next);
     if (step === undefined) {
@@ -100,10 +99,10 @@ export const keepSending = ({ unsent, trakt, confirm }: Options) => {
     }
     console.error(result.error);
     if (result.error !== "rejected") {
-      postpone(next.failures, () => true);
+      postpone(next, () => true);
       return;
     }
-    postpone(next.failures, ({ movieId }) => movieId === next.movieId);
+    postpone(next, ({ movieId }) => movieId === next.movieId);
     return sendDue();
   };
 
