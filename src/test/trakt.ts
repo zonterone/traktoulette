@@ -12,6 +12,30 @@ type Body = Partial<Record<string, string>>;
 const refuse = (description: string) =>
   HttpResponse.json({ error: "invalid_grant", error_description: description }, { status: 400 });
 
+const MAX_LIMIT = 250;
+
+export const entry = (id: number, movie: Record<string, unknown> = {}) => ({
+  rank: id,
+  id: 100_000 + id,
+  listed_at: "2026-01-15T20:00:00.000Z",
+  notes: null,
+  type: "movie",
+  movie: {
+    title: `Movie ${id}`,
+    year: 2020,
+    ids: { trakt: id, slug: `movie-${id}-2020`, imdb: `tt${id}`, tmdb: id },
+    overview: "A letter arrives forty years late.",
+    released: "2020-05-01",
+    runtime: 104,
+    rating: 7.218434949591935,
+    votes: 1200,
+    trailer: `https://youtube.com/watch?v=${id}`,
+    genres: ["drama", "science-fiction"],
+    images: { poster: [`media.trakt.tv/movies/${id}/thumb/poster.webp`] },
+    ...movie,
+  },
+});
+
 export const fakeTrakt = () => {
   const requests = new Map<string, URLSearchParams>();
   const spent = new Set<string>();
@@ -20,6 +44,36 @@ export const fakeTrakt = () => {
   let refusal = 401;
   let renewals = 0;
   let gate = Promise.resolve();
+  let watchlist: unknown[] = [entry(1)];
+  let countsPages = true;
+  let watchlistGate = Promise.resolve();
+  let watchlistReads = 0;
+  let endsAfterPage = false;
+  let failures = 0;
+
+  const isSignedIn = (request: Request) =>
+    session !== null &&
+    session.expiresAt > Date.now() &&
+    request.headers.get("authorization") === `Bearer ${session.access}` &&
+    request.headers.get("trakt-api-key") === session.clientId &&
+    request.headers.get("trakt-api-version") === "2";
+
+  const page = (query: URLSearchParams) => {
+    const limit = Number(query.get("limit"));
+    if (limit < 1 || limit > MAX_LIMIT) return new HttpResponse("no explicit limit", { status: 422 });
+    if (query.get("extended") !== "full") return new HttpResponse("no full details", { status: 422 });
+    const number = Number(query.get("page"));
+    return HttpResponse.json(watchlist.slice((number - 1) * limit, number * limit), {
+      headers: countsPages
+        ? {
+            "X-Pagination-Page": String(number),
+            "X-Pagination-Limit": String(limit),
+            "X-Pagination-Page-Count": String(Math.ceil(watchlist.length / limit)),
+            "X-Pagination-Item-Count": String(watchlist.length),
+          }
+        : {},
+    });
+  };
 
   const issue = (clientId: string) => {
     session = {
@@ -67,27 +121,24 @@ export const fakeTrakt = () => {
   };
 
   server.use(
-    http.all(/^https:\/\/(auth|api)\.trakt\.tv\//, () =>
-      match(outage)
+    http.all(/^https:\/\/(auth|api)\.trakt\.tv\//, () => {
+      if (outage !== null) failures += 1;
+      return match(outage)
         .with("offline", () => HttpResponse.error())
         .with("overloaded", () => new HttpResponse(null, { status: 503 }))
         .with(null, () => undefined)
-        .exhaustive(),
-    ),
+        .exhaustive();
+    }),
     http.post<never, Body>("https://auth.trakt.tv/oauth/token", async ({ request }) => {
       const { grant_type, ...body } = await request.json();
       return grant_type === "refresh_token" ? renew(body) : exchange(body);
     }),
-    http.get("https://api.trakt.tv/sync/last_activities", ({ request }) => {
-      const signedIn =
-        session !== null &&
-        session.expiresAt > Date.now() &&
-        request.headers.get("authorization") === `Bearer ${session.access}` &&
-        request.headers.get("trakt-api-key") === session.clientId &&
-        request.headers.get("trakt-api-version") === "2";
-      return signedIn
-        ? HttpResponse.json({ all: "2026-12-27T12:00:00.000Z" })
-        : new HttpResponse(null, { status: refusal });
+    http.get("https://api.trakt.tv/sync/watchlist/movies/:sort/:how", async ({ request }) => {
+      watchlistReads += 1;
+      await watchlistGate;
+      if (!isSignedIn(request)) return new HttpResponse(null, { status: refusal });
+      if (endsAfterPage) session = null;
+      return page(new URL(request.url).searchParams);
     }),
   );
 
@@ -107,6 +158,7 @@ export const fakeTrakt = () => {
     recover: () => {
       outage = null;
     },
+    failures: () => failures,
     renewals: () => renewals,
     holdRenewals: () => {
       let release = () => {};
@@ -115,8 +167,25 @@ export const fakeTrakt = () => {
       });
       return () => release();
     },
+    fillWatchlist: (entries: unknown[]) => {
+      watchlist = entries;
+    },
+    leaveOutPageCount: () => {
+      countsPages = false;
+    },
+    watchlistReads: () => watchlistReads,
+    holdWatchlist: () => {
+      let release = () => {};
+      watchlistGate = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => release();
+    },
     endSession: () => {
       session = null;
+    },
+    endSessionAfterPage: () => {
+      endsAfterPage = true;
     },
     dropAccessToken: (status: 401 | 403) => {
       refusal = status;

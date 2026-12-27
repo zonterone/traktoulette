@@ -12,15 +12,18 @@ import {
 import { isMatching, P } from "ts-pattern";
 import { createStore } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Movie } from "./movie";
+import { parseEntry } from "./trakt-movie";
 
 const AUTH = "https://auth.trakt.tv/oauth";
 const API = "https://api.trakt.tv";
 const ATTEMPT = "traktoulette-sign-in";
 const SESSION = "traktoulette-session";
+const PAGE_LIMIT = 250;
 
 export const REDIRECT_URI = `${window.location.origin}/callback`;
 
-type Failure = "offline" | "refused" | "failed";
+type Failure = "unreachable" | "refused" | "failed";
 
 const sessionPattern = {
   clientId: P.string,
@@ -72,12 +75,15 @@ const leave = fromAsyncThrowable(
   (error) => error,
 );
 
-const send = (url: string, init: RequestInit, refusals: number[]): ResultAsync<unknown, Failure> =>
-  fromAsyncThrowable(fetch, () => "offline" as const)(url, init).andThen((response) => {
+const send = (url: string, init: RequestInit, refusals: number[]): ResultAsync<Response, Failure> =>
+  fromAsyncThrowable(fetch, () => "unreachable" as const)(url, init).andThen((response) => {
     if (refusals.includes(response.status)) return err("refused" as const);
     if (!response.ok) return err("failed" as const);
-    return fromPromise(response.json(), () => "failed" as const);
+    return ok(response);
   });
+
+const json = (response: Response): ResultAsync<unknown, Failure> =>
+  fromPromise(response.json(), () => "failed" as const);
 
 const grant = (clientId: string, body: Record<string, string>): ResultAsync<Session, Failure> =>
   send(
@@ -88,7 +94,7 @@ const grant = (clientId: string, body: Record<string, string>): ResultAsync<Sess
       body: JSON.stringify({ client_id: clientId, redirect_uri: REDIRECT_URI, ...body }),
     },
     [400, 401],
-  ).andThen((answer) =>
+  ).andThen(json).andThen((answer) =>
     isGrant(answer)
       ? ok({
           clientId,
@@ -103,6 +109,7 @@ const get = (path: string, { clientId, accessToken }: Session) =>
   send(
     `${API}${path}`,
     {
+      cache: "no-store",
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "trakt-api-key": clientId,
@@ -172,7 +179,7 @@ export const createTrakt = () => {
       },
       (failure) =>
         signIn.setState(
-          failure === "offline"
+          failure === "unreachable"
             ? { status: "offline", retry: () => exchange(code, attempt) }
             : { status: "refused" },
         ),
@@ -216,7 +223,7 @@ export const createTrakt = () => {
       }),
     );
 
-  const read = (path: string): ResultAsync<unknown, Failure> => {
+  const read = (path: string): ResultAsync<Response, Failure> => {
     const { session } = access.getState();
     if (session === null) return errAsync("refused");
     return (session.expiresAt > Date.now() ? okAsync(session) : renew(session))
@@ -228,7 +235,22 @@ export const createTrakt = () => {
       });
   };
 
-  const activities = () => read("/sync/last_activities");
+  const entries = (page: number): ResultAsync<unknown[], Failure> =>
+    read(`/sync/watchlist/movies/added/asc?extended=full&page=${page}&limit=${PAGE_LIMIT}`).andThen((response) =>
+      json(response).andThen((body) => {
+        if (!Array.isArray(body)) return err("failed" as const);
+        const loaded: unknown[] = body;
+        const pages = response.headers.get("X-Pagination-Page-Count");
+        const isLast = pages === null ? loaded.length === 0 : page >= Number(pages);
+        return isLast ? ok(loaded) : entries(page + 1).map((rest) => [...loaded, ...rest]);
+      }),
+    );
+
+  const watchlist = (): ResultAsync<Movie[], Failure> =>
+    entries(1).map((loaded) => {
+      const movies = loaded.map(parseEntry).filter((movie) => movie !== null);
+      return [...new Map(movies.map((movie) => [movie.id, movie])).values()];
+    });
 
   const forget = () => {
     sessionStorage.removeItem(ATTEMPT);
@@ -236,7 +258,7 @@ export const createTrakt = () => {
     signIn.setState({ status: "idle" });
   };
 
-  return { access, signIn, connect, resume, finish, forget, activities };
+  return { access, signIn, connect, resume, finish, forget, watchlist };
 };
 
 export type Trakt = ReturnType<typeof createTrakt>;

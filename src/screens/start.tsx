@@ -1,12 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { match, P } from "ts-pattern";
 import { useStore } from "zustand";
+import { pool } from "../picker";
+import { today } from "../today";
 import { IconButton } from "../ui/icon-button";
 import { Message } from "../ui/message";
 import { SpinButton } from "../ui/spin-button";
 import { TextAction } from "../ui/text-action";
+import { useWatchlist } from "../use-watchlist";
 
 const phrase = [
   { before: "Tonight", value: "any genre" },
@@ -17,23 +19,22 @@ const phrase = [
 ];
 
 const Ready = () => {
-  const { trakt } = useRouteContext({ from: "__root__" });
-  // TODO(#5): load the watchlist and show the pool size
-  const { status, isFetching, refetch } = useQuery({
-    queryKey: ["activities"],
-    queryFn: () =>
-      trakt.activities().match(
-        (activities) => activities,
-        (failure) => Promise.reject(new Error(failure)),
-      ),
-    networkMode: "always",
-    retry: false,
-  });
+  const { data, isFetching, isError, refetch } = useWatchlist();
+  const size = data === undefined ? 0 : pool(data, today()).length;
 
-  return match({ status, isFetching })
-    .with({ status: "success" }, () => <SpinButton disabled>Spin</SpinButton>)
+  return match({ size, isFetching, isError })
+    .with({ size: P.number.positive() }, () => (
+      // TODO(#6): spin
+      <SpinButton disabled>{`Spin (${size})`}</SpinButton>
+    ))
     .with({ isFetching: true }, () => <SpinButton disabled>Loading</SpinButton>)
-    .with({ isFetching: false }, () => <NoConnection onRetry={() => void refetch()} />)
+    .with({ isError: true }, () => <NoConnection onRetry={() => void refetch()} />)
+    .with({ isError: false }, () => (
+      <>
+        <Message title="Your watchlist is empty" text="Add movies to it on Trakt." />
+        <SpinButton onClick={() => void refetch()}>Try again</SpinButton>
+      </>
+    ))
     .exhaustive();
 };
 
