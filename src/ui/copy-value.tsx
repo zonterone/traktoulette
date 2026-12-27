@@ -1,5 +1,6 @@
 import { fromAsyncThrowable } from "neverthrow";
 import { useRef, useState } from "react";
+import { Check } from "./check";
 
 type Props = { label: string; value: string };
 
@@ -35,11 +36,7 @@ export const CopyValue = ({ label, value }: Props) => {
           data-copied={copied}
           className="flex block-12 inline-full items-center justify-center gap-[7px] bg-panel text-ui leading-none font-semibold data-[copied=true]:bg-signal data-[copied=true]:text-ground"
         >
-          {copied && (
-            <svg aria-hidden="true" className="flex-none" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="3">
-              <path d="M1.5 8.5l4.5 4.5L14.5 3" />
-            </svg>
-          )}
+          {copied && <Check className="flex-none" />}
           <span>
             {copied ? "Copied" : "Copy"} <span className="sr-only">{label}</span>
           </span>

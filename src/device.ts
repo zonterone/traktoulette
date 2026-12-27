@@ -2,8 +2,8 @@ import { fromThrowable } from "neverthrow";
 import { isMatching, P } from "ts-pattern";
 import { createStore } from "zustand";
 import type { Choice } from "./choice";
-import type { Movie } from "./movie";
-import { type Filters, NO_FILTERS } from "./picker";
+import { type Movie, moviePattern } from "./movie";
+import { type Filters, filtersPattern, NO_FILTERS } from "./picker";
 
 const DEVICE = "traktoulette";
 
@@ -27,11 +27,11 @@ type Device = Saved & {
   saveWeighted: (isWeighted: boolean) => void;
 };
 
+const NO_PICK = { lastPick: null, isLastPickWatched: false, lastPickScore: null };
+
 const NOTHING_SAVED: Saved = {
+  ...NO_PICK,
   clientId: null,
-  lastPick: null,
-  isLastPickWatched: false,
-  lastPickScore: null,
   shown: [],
   filters: NO_FILTERS,
   isWeighted: true,
@@ -42,41 +42,15 @@ const isKept = isMatching({ state: P._ });
 const isClientIdHolder = (value: unknown): value is { clientId: string } =>
   typeof value === "object" && value !== null && "clientId" in value && typeof value.clientId === "string";
 
-const optionalText = P.union(P.string, null);
-const optionalNumber = P.union(P.number, null);
-
-const isPickHolder = isMatching({
-  lastPick: {
-    id: P.number,
-    slug: optionalText,
-    title: P.string,
-    year: optionalNumber,
-    released: optionalText,
-    runtimeMinutes: optionalNumber,
-    genres: P.array(P.string),
-    ratingPercent: optionalNumber,
-    overview: optionalText,
-    trailer: optionalText,
-    poster: optionalText,
-    addedAtMs: optionalNumber,
-  },
-});
+const isPickHolder = isMatching({ lastPick: moviePattern });
 
 const isWatchedHolder = isMatching({ isLastPickWatched: P.boolean });
 
-const isScoreHolder = isMatching({ lastPickScore: optionalNumber });
+const isScoreHolder = isMatching({ lastPickScore: P.union(P.number, null) });
 
 const isRoundHolder = isMatching({ shown: P.array(P.number) });
 
-const isFiltersHolder = isMatching({
-  filters: {
-    genres: P.array(P.string),
-    fromYear: optionalNumber,
-    toYear: optionalNumber,
-    maxMinutes: optionalNumber,
-    minPercent: optionalNumber,
-  },
-});
+const isFiltersHolder = isMatching({ filters: filtersPattern });
 
 const isWeightedHolder = isMatching({ isWeighted: P.boolean });
 
@@ -126,9 +100,8 @@ export const createDevice = () =>
         write(confirmed(read(), choice));
         set(confirmed(get(), choice));
       },
-      savePick: ({ movie, shown }) =>
-        save({ lastPick: movie, isLastPickWatched: false, lastPickScore: null, shown }),
-      forgetPicks: () => save({ lastPick: null, isLastPickWatched: false, lastPickScore: null, shown: [] }),
+      savePick: ({ movie, shown }) => save({ ...NO_PICK, lastPick: movie, shown }),
+      forgetPicks: () => save({ ...NO_PICK, shown: [] }),
       saveFilters: (change) => save({ filters: { ...read().filters, ...change } }),
       saveWeighted: (isWeighted) => save({ isWeighted }),
     };

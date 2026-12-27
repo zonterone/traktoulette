@@ -7,6 +7,7 @@ import { BackButton } from "../ui/back-button";
 import { CopyValue } from "../ui/copy-value";
 import { SpinButton } from "../ui/spin-button";
 import { TextField } from "../ui/text-field";
+import { TextLink } from "../ui/text-link";
 import { useSignOut } from "../use-sign-out";
 
 const CLIENT_ID = /^[0-9A-Za-z_-]{16,}$/;
@@ -78,14 +79,7 @@ export const Setup = () => {
               <h2 className="text-lead leading-[1.3] font-semibold">1. Create the app</h2>
               <p className="text-read leading-[1.45]">Trakt asks for a verified GitHub account.</p>
             </div>
-            <a
-              href="https://developer.trakt.tv/apps"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-block-11 items-center text-ui font-semibold text-signal underline underline-offset-4"
-            >
-              Create an app on Trakt
-            </a>
+            <TextLink label="Create an app on Trakt" href="https://developer.trakt.tv/apps" />
           </section>
           <section className="flex flex-col gap-2">
             <h2 className="text-lead leading-[1.3] font-semibold">2. Copy these into it</h2>

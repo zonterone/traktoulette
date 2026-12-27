@@ -1,12 +1,16 @@
+import { P } from "ts-pattern";
 import type { Movie } from "./movie";
 
-export type Filters = {
-  genres: string[];
-  fromYear: number | null;
-  toYear: number | null;
-  maxMinutes: number | null;
-  minPercent: number | null;
-};
+const optionalNumber = P.union(P.number, null);
+
+export const filtersPattern = {
+  genres: P.array(P.string),
+  fromYear: optionalNumber,
+  toYear: optionalNumber,
+  maxMinutes: optionalNumber,
+  minPercent: optionalNumber,
+} as const;
+export type Filters = P.infer<typeof filtersPattern>;
 
 export const NO_FILTERS: Filters = {
   genres: [],

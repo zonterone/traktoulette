@@ -2,7 +2,7 @@ import { fromAsyncThrowable, fromPromise } from "neverthrow";
 import { SESSION } from "./trakt";
 import { isUndoOpen } from "./unsent";
 
-const TAKEOVER_MS = 3000;
+const ACTIVATION_MS = 3000;
 
 // The reload that follows must not cut off an Undo, or a token renewal: Trakt accepts a refresh token only once.
 const apply = fromAsyncThrowable(
@@ -10,7 +10,7 @@ const apply = fromAsyncThrowable(
     navigator.locks.request(SESSION, async () => {
       if (isUndoOpen()) return;
       waiting.postMessage("activate");
-      await new Promise((resolve) => setTimeout(resolve, TAKEOVER_MS));
+      await new Promise((resolve) => setTimeout(resolve, ACTIVATION_MS));
     }),
   (error) => error,
 );
