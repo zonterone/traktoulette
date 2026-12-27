@@ -21,11 +21,13 @@ You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account, a [GitHub]
 
 The button copies this repository to your GitHub account, builds it and publishes it.
 
-1. In **Git account** pick your GitHub account. If the list is empty, pick **New GitHub connection** and allow access.
-2. Leave the other settings as they are and press **Deploy**.
+1. The first time, press **New GitHub connection** and then **Install & Authorize**. Cloudflare then shows a list of your repositories: do not pick one, come back here and press the button again.
+2. In **Git account** pick your GitHub account. Leave the other settings as they are and press **Deploy**.
 3. When the build is done, open the project's page in Cloudflare and press **Visit**. The address looks like `https://traktoulette.<your-name>.workers.dev`.
 
 Every push to the main branch of your copy publishes it again.
+
+If Cloudflare says "You must reinstall the Cloudflare GitHub App", [uninstall the app on GitHub](https://github.com/settings/installations) and start from the first step. Sites that are already published stay online.
 
 ### 2. Create a Trakt app
 
