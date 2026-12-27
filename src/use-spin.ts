@@ -13,8 +13,8 @@ export const useSpin = () => {
   return {
     size: movies.length,
     spin: () => {
-      const { shown, savePick } = device.getState();
-      const pick = spin(movies, shown, Math.random);
+      const { shown, isWeighted, savePick } = device.getState();
+      const pick = spin(movies, shown, Math.random, isWeighted);
       if (pick !== null) savePick(pick);
     },
   };

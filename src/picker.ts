@@ -29,12 +29,32 @@ const matches = (movie: Movie, { genres, fromYear, toYear, maxMinutes, minPercen
 export const pool = (movies: Movie[], today: string, filters: Filters) =>
   movies.filter((movie) => movie.released !== null && movie.released <= today && matches(movie, filters));
 
-export const spin = (movies: Movie[], shown: number[], random: () => number) => {
+const OLDEST_WEIGHT = 3;
+
+const waiting = (movies: Movie[]) => {
+  const dates = movies.map(({ addedAtMs }) => addedAtMs).filter((date) => date !== null);
+  const newest = Math.max(...dates);
+  const span = newest - Math.min(...dates);
+  return ({ addedAtMs }: Movie) =>
+    addedAtMs === null || span === 0 ? 1 : 1 + ((OLDEST_WEIGHT - 1) * (newest - addedAtMs)) / span;
+};
+
+const draw = (movies: Movie[], weigh: (movie: Movie) => number, random: () => number) => {
+  let left = random() * movies.reduce((sum, movie) => sum + weigh(movie), 0);
+  const drawn = movies.find((movie) => {
+    left -= weigh(movie);
+    return left < 0;
+  });
+  // Rounding in the sum can leave a little even after the last movie.
+  return drawn ?? movies.at(-1);
+};
+
+export const spin = (movies: Movie[], shown: number[], random: () => number, isWeighted: boolean) => {
   const isOver = movies.every(({ id }) => shown.includes(id));
   const round = isOver ? shown.filter((id) => !movies.some((movie) => movie.id === id)) : shown;
   const unseen = movies.filter(({ id }) => !round.includes(id));
   const others = unseen.filter(({ id }) => id !== shown.at(-1));
   const candidates = others.length > 0 ? others : unseen;
-  const movie = candidates[Math.floor(random() * candidates.length)];
+  const movie = draw(candidates, isWeighted ? waiting(movies) : () => 1, random);
   return movie === undefined ? null : { movie, shown: [...round, movie.id] };
 };

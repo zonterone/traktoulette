@@ -14,6 +14,8 @@ const refuse = (description: string) =>
 
 const MAX_LIMIT = 250;
 
+export const USERNAME = "paper-owner";
+
 export const entry = (id: number, movie: Record<string, unknown> = {}) => ({
   rank: id,
   id: 100_000 + id,
@@ -50,6 +52,8 @@ export const fakeTrakt = () => {
   let watchlistReads = 0;
   let endsAfterPage = false;
   let failures = 0;
+  let isAccountDown = false;
+  let username = USERNAME;
 
   const isSignedIn = (request: Request) =>
     session !== null &&
@@ -140,6 +144,14 @@ export const fakeTrakt = () => {
       if (endsAfterPage) session = null;
       return page(new URL(request.url).searchParams);
     }),
+    http.get("https://api.trakt.tv/users/settings", ({ request }) => {
+      if (!isSignedIn(request)) return new HttpResponse(null, { status: refusal });
+      if (isAccountDown) {
+        failures += 1;
+        return new HttpResponse(null, { status: 500 });
+      }
+      return HttpResponse.json({ user: { username, name: "Some Name", ids: { slug: username } } });
+    }),
   );
 
   const answer = (url: URL, params: Record<string, string>) => {
@@ -159,6 +171,12 @@ export const fakeTrakt = () => {
       outage = null;
     },
     failures: () => failures,
+    renameAccount: (name: string) => {
+      username = name;
+    },
+    failAccount: () => {
+      isAccountDown = true;
+    },
     renewals: () => renewals,
     holdRenewals: () => {
       let release = () => {};

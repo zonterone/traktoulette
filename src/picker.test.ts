@@ -96,7 +96,7 @@ const movies = (count: number) => Array.from({ length: count }, (_, index) => mo
 
 const spins = (count: number, candidates: Movie[], random: () => number) =>
   Array.from({ length: count }).reduce<number[]>(
-    (shown) => spin(candidates, shown, random)?.shown ?? shown,
+    (shown) => spin(candidates, shown, random, false)?.shown ?? shown,
     [],
   );
 
@@ -107,7 +107,7 @@ test.each([
   [0.5, 3],
   [0.999, 4],
 ])("with %f from the source of randomness a spin of four movies picks number %i", (value, id) => {
-  expect(spin(movies(4), [], () => value)?.movie).toEqual(movie({ id }));
+  expect(spin(movies(4), [], () => value, false)?.movie).toEqual(movie({ id }));
 });
 
 test.each([
@@ -121,27 +121,69 @@ test.each([
   ["lowest", [2, 3, 1], first, 2],
   ["highest", [2, 1, 3], last, 2],
 ])("with the %s random number a new round after %j does not open with the movie just shown", (_, shown, random, id) => {
-  expect(spin(movies(3), shown, random)).toEqual({ movie: movie({ id }), shown: [id] });
+  expect(spin(movies(3), shown, random, false)).toEqual({ movie: movie({ id }), shown: [id] });
 });
 
 test("a pool of one gives the same movie every time", () => {
   const only = movie();
 
-  expect(spin([only], [], first)).toEqual({ movie: only, shown: [1] });
-  expect(spin([only], [1], first)).toEqual({ movie: only, shown: [1] });
+  expect(spin([only], [], first, false)).toEqual({ movie: only, shown: [1] });
+  expect(spin([only], [1], first, false)).toEqual({ movie: only, shown: [1] });
 });
 
 test("a round goes on when the pool changes: only movies not shown yet come up", () => {
-  expect(spin([...movies(2), movie({ id: 7 })], [1, 9, 2], first)).toEqual({
+  expect(spin([...movies(2), movie({ id: 7 })], [1, 9, 2], first, false)).toEqual({
     movie: movie({ id: 7 }),
     shown: [1, 9, 2, 7],
   });
 });
 
 test("an empty pool gives no movie", () => {
-  expect(spin([], [1], first)).toBeNull();
+  expect(spin([], [1], first, false)).toBeNull();
 });
 
 test("a new round in a narrow pool still remembers the movies outside it", () => {
-  expect(spin(movies(2), [7, 1, 9, 2], first)).toEqual({ movie: movie({ id: 1 }), shown: [7, 9, 1] });
+  expect(spin(movies(2), [7, 1, 9, 2], first, false)).toEqual({ movie: movie({ id: 1 }), shown: [7, 9, 1] });
+});
+
+const DRAWS = 600;
+
+const tally = (candidates: Movie[], shown: number[], isWeighted: boolean) => {
+  const picks = Array.from(
+    { length: DRAWS },
+    (_, index) => spin(candidates, shown, () => (index + 0.5) / DRAWS, isWeighted)?.movie.id,
+  );
+  return candidates.map(({ id }) => picks.filter((pick) => pick === id).length);
+};
+
+const added = (...dates: (string | null)[]) =>
+  dates.map((date, index) => movie({ id: index + 1, addedAtMs: date === null ? null : Date.parse(date) }));
+
+const threeYears = added("2024-01-01", "2025-01-01", "2026-01-01");
+
+test("the longer a movie has waited the likelier it is, up to three times the newest", () => {
+  const [oldest = 0, middle = 0, newest = 0] = tally(threeYears, [], true);
+
+  expect([oldest, newest]).toEqual([300, 100]);
+  expect(middle).toBeGreaterThan(195);
+  expect(middle).toBeLessThan(205);
+});
+
+test("with weighting off every movie has an equal chance", () => {
+  expect(tally(threeYears, [], false)).toEqual([200, 200, 200]);
+});
+
+test("movies added at the same time have equal chances", () => {
+  expect(tally(added("2025-01-01", "2025-01-01", "2025-01-01"), [], true)).toEqual([200, 200, 200]);
+});
+
+test("a movie without an added date is as likely as the newest", () => {
+  expect(tally(added("2024-01-01", "2026-01-01", null), [], true)).toEqual([360, 120, 120]);
+});
+
+test("the movies already shown do not change how the rest compare", () => {
+  const [shown = 0, middle = 0, newest = 0] = tally(threeYears, [1], true);
+
+  expect(shown).toBe(0);
+  expect(middle / newest).toBeCloseTo(2, 1);
 });

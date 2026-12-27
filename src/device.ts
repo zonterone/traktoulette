@@ -10,8 +10,11 @@ type Device = {
   lastPick: Movie | null;
   shown: number[];
   savePick: (pick: { movie: Movie; shown: number[] }) => void;
+  forgetPicks: () => void;
   filters: Filters;
   saveFilters: (change: Partial<Filters>) => void;
+  isWeighted: boolean;
+  saveWeighted: (isWeighted: boolean) => void;
 };
 
 const isClientIdHolder = (value: unknown): value is { clientId: string } =>
@@ -49,6 +52,8 @@ const isFiltersHolder = isMatching({
   },
 });
 
+const isWeightedHolder = isMatching({ isWeighted: P.boolean });
+
 export const createDevice = () =>
   createStore<Device>()(
     persist(
@@ -58,8 +63,11 @@ export const createDevice = () =>
         lastPick: null,
         shown: [],
         savePick: ({ movie, shown }) => set({ lastPick: movie, shown }),
+        forgetPicks: () => set({ lastPick: null, shown: [] }),
         filters: NO_FILTERS,
         saveFilters: (change) => set(({ filters }) => ({ filters: { ...filters, ...change } })),
+        isWeighted: true,
+        saveWeighted: (isWeighted) => set({ isWeighted }),
       }),
       {
         name: "traktoulette",
@@ -69,6 +77,7 @@ export const createDevice = () =>
           ...(isFiltersHolder(stored) && { filters: stored.filters }),
           ...(isPickHolder(stored) && { lastPick: stored.lastPick }),
           ...(isRoundHolder(stored) && { shown: stored.shown }),
+          ...(isWeightedHolder(stored) && { isWeighted: stored.isWeighted }),
         }),
       },
     ),
