@@ -1,12 +1,14 @@
 import { useRouteContext } from "@tanstack/react-router";
+import { useStore } from "zustand";
 import { pool, spin } from "./picker";
 import { today } from "./today";
 import { useWatchlist } from "./use-watchlist";
 
 export const useSpin = () => {
   const { device } = useRouteContext({ from: "__root__" });
-  const { data } = useWatchlist();
-  const movies = data === undefined ? [] : pool(data, today());
+  const filters = useStore(device, (state) => state.filters);
+  const { data = [] } = useWatchlist();
+  const movies = pool(data, today(), filters);
 
   return {
     size: movies.length,

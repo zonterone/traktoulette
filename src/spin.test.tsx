@@ -206,3 +206,56 @@ test("the last pick is hidden while the owner is not connected and comes back wi
 
   expect(await lastPick()).toHaveTextContent("Movie 1");
 });
+
+test("changing filters does not restart the round", async () => {
+  const trakt = await signIn();
+  trakt.fillWatchlist([
+    entry(1, { genres: ["drama"] }),
+    entry(2, { genres: ["comedy"] }),
+    entry(3, { genres: ["horror"] }),
+  ]);
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const { user } = launch("/");
+  const toggle = async (...genres: string[]) => {
+    await user.click(await screen.findByRole("button", { name: /^Genres/ }));
+    for (const genre of genres) await user.click(screen.getByRole("button", { name: genre }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
+  };
+  const spinOnce = async () => {
+    await user.click(await spinButton());
+    const shown = await title();
+    await user.click(screen.getByRole("button", { name: "Back to start" }));
+    await lastPick();
+    return shown;
+  };
+
+  await toggle("Drama");
+  expect(await spinOnce()).toBe("Movie 1");
+
+  await toggle("Drama", "Comedy");
+  expect(await spinOnce()).toBe("Movie 2");
+  expect(await spinOnce()).toBe("Movie 2");
+
+  await toggle("Comedy");
+  expect(await spinOnce()).toBe("Movie 3");
+});
+
+test("the last pick makes room for the filter options and stays when nothing matches", async () => {
+  await signIn();
+  const { user } = launch("/");
+  await user.click(await spinButton());
+  await card();
+  await user.click(screen.getByRole("button", { name: "Back to start" }));
+  await lastPick();
+
+  await user.click(screen.getByRole("button", { name: "Minimum Trakt rating: anything" }));
+  expect(screen.queryByRole("button", { name: /^Last pick/ })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "85%" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  expect(screen.getByText("No movies match")).toBeVisible();
+  await user.click(await lastPick());
+
+  expect(await card()).toHaveTextContent("Movie 1");
+  expect(again()).toBeDisabled();
+});

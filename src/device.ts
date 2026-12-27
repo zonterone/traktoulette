@@ -2,6 +2,7 @@ import { isMatching, P } from "ts-pattern";
 import { createStore } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Movie } from "./movie";
+import { type Filters, NO_FILTERS } from "./picker";
 
 type Device = {
   clientId: string | null;
@@ -9,32 +10,44 @@ type Device = {
   lastPick: Movie | null;
   shown: number[];
   savePick: (pick: { movie: Movie; shown: number[] }) => void;
+  filters: Filters;
+  saveFilters: (change: Partial<Filters>) => void;
 };
 
 const isClientIdHolder = (value: unknown): value is { clientId: string } =>
   typeof value === "object" && value !== null && "clientId" in value && typeof value.clientId === "string";
 
-const text = P.union(P.string, null);
-const number = P.union(P.number, null);
+const optionalText = P.union(P.string, null);
+const optionalNumber = P.union(P.number, null);
 
 const isPickHolder = isMatching({
   lastPick: {
     id: P.number,
-    slug: text,
+    slug: optionalText,
     title: P.string,
-    year: number,
-    released: text,
-    runtimeMinutes: number,
+    year: optionalNumber,
+    released: optionalText,
+    runtimeMinutes: optionalNumber,
     genres: P.array(P.string),
-    ratingPercent: number,
-    overview: text,
-    trailer: text,
-    poster: text,
-    addedAtMs: number,
+    ratingPercent: optionalNumber,
+    overview: optionalText,
+    trailer: optionalText,
+    poster: optionalText,
+    addedAtMs: optionalNumber,
   },
 });
 
 const isRoundHolder = isMatching({ shown: P.array(P.number) });
+
+const isFiltersHolder = isMatching({
+  filters: {
+    genres: P.array(P.string),
+    fromYear: optionalNumber,
+    toYear: optionalNumber,
+    maxMinutes: optionalNumber,
+    minPercent: optionalNumber,
+  },
+});
 
 export const createDevice = () =>
   createStore<Device>()(
@@ -45,14 +58,17 @@ export const createDevice = () =>
         lastPick: null,
         shown: [],
         savePick: ({ movie, shown }) => set({ lastPick: movie, shown }),
+        filters: NO_FILTERS,
+        saveFilters: (change) => set(({ filters }) => ({ filters: { ...filters, ...change } })),
       }),
       {
         name: "traktoulette",
         merge: (stored, initial) => ({
           ...initial,
-          clientId: isClientIdHolder(stored) ? stored.clientId : initial.clientId,
-          lastPick: isPickHolder(stored) ? stored.lastPick : initial.lastPick,
-          shown: isRoundHolder(stored) ? stored.shown : initial.shown,
+          ...(isClientIdHolder(stored) && { clientId: stored.clientId }),
+          ...(isFiltersHolder(stored) && { filters: stored.filters }),
+          ...(isPickHolder(stored) && { lastPick: stored.lastPick }),
+          ...(isRoundHolder(stored) && { shown: stored.shown }),
         }),
       },
     ),
