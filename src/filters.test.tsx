@@ -1,12 +1,12 @@
 import { screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
+import { button } from "./test/card";
 import { launch } from "./test/launch";
 import { CLIENT_ID } from "./test/owner";
 import { connectButton, signIn } from "./test/sign-in";
 import { entry } from "./test/trakt";
 
 const spin = (size: number) => screen.findByRole("button", { name: `Spin (${size})` });
-const button = (name: string) => screen.getByRole("button", { name });
 const options = (title: string) =>
   within(screen.getByRole("group", { name: title }))
     .getAllByRole("button")

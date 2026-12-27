@@ -1,20 +1,31 @@
 import { act, screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { card, openCard, pass, playedAtMs, SECOND } from "./test/card";
+import {
+  button,
+  card,
+  openCard,
+  pass,
+  playedAtMs,
+  SECOND,
+  sent,
+  sentPaths,
+  WATCH,
+  watch,
+} from "./test/card";
 import { launch } from "./test/launch";
 import { comeBackAfter } from "./test/visibility";
 import { entry, type FakeTrakt } from "./test/trakt";
 
 const MINUTE = 60 * SECOND;
 
-const watched = () => screen.getByRole("button", { name: "Watched" });
+const watched = () => button("Watched");
 
 test("Now is sent as the moment of the choice after 5 seconds, then the movie is taken off the watchlist", async () => {
   const { trakt, user } = await openCard();
   await user.click(watched());
   const before = Date.now();
-  await user.click(screen.getByRole("button", { name: "Now" }));
+  await user.click(button("Now"));
   const after = Date.now();
 
   await pass(4 * SECOND);
@@ -31,19 +42,16 @@ test("Now is sent as the moment of the choice after 5 seconds, then the movie is
   expect(playedAtMs(trakt)).toBeLessThanOrEqual(after);
 });
 
-const answer = (name: "Now" | "Earlier") => screen.getByRole("button", { name });
-
 test("the message counts down the 5 seconds, and Undo returns everything to how it was", async () => {
   const { trakt, user } = await openCard();
-  await user.click(watched());
-  await user.click(answer("Now"));
+  await watch(user);
 
   expect(screen.getByRole("status")).toHaveTextContent("Marked as watchedSends to Trakt in 5 s");
   expect(watched()).toHaveAccessibleDescription("Not on Trakt yet");
   await pass(SECOND);
   expect(screen.getByRole("status")).toHaveTextContent("Sends to Trakt in 4 s");
 
-  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await user.click(button("Undo"));
 
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
   expect(watched()).toHaveAttribute("aria-pressed", "false");
@@ -59,7 +67,7 @@ test("Earlier is sent as the movie's release date", async () => {
     "Earlier is saved as the release date, 2008.",
   );
 
-  await user.click(answer("Earlier"));
+  await user.click(button("Earlier"));
   await pass(6 * SECOND);
 
   await vi.waitFor(() => expect(trakt.plays()).toEqual([{ id: 1, watchedAt: "2008-07-18T12:00:00.000Z" }]));
@@ -69,7 +77,7 @@ test("Cancel saves nothing", async () => {
   const { trakt, user } = await openCard();
   await user.click(watched());
 
-  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await user.click(button("Cancel"));
 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(watched()).toHaveAttribute("aria-pressed", "false");
@@ -77,8 +85,8 @@ test("Cancel saves nothing", async () => {
   expect(trakt.writes()).toEqual([]);
 });
 
-const spinAgain = () => screen.getByRole("button", { name: "Spin again" });
-const back = () => screen.getByRole("button", { name: "Back to start" });
+const spinAgain = () => button("Spin again");
+const back = () => button("Back to start");
 
 test.each([
   ["Spin again", (user: UserEvent) => user.click(spinAgain())],
@@ -86,8 +94,7 @@ test.each([
   ["the phone's gesture", () => act(() => window.history.back())],
 ])("%s sends at once", async (_, leave) => {
   const { trakt, user } = await openCard();
-  await user.click(watched());
-  await user.click(answer("Now"));
+  await watch(user);
 
   const chosenAt = Date.now();
   await leave(user);
@@ -95,14 +102,13 @@ test.each([
 
   expect(Date.now() - chosenAt).toBeLessThan(2 * SECOND);
   await pass(10 * SECOND);
-  expect(trakt.writes().map(({ path }) => path)).toEqual(["history", "watchlist/remove"]);
+  expect(sentPaths(trakt)).toEqual(WATCH);
 });
 
 test("only when Trakt has confirmed both writes does the button show as sent and the movie leave the pool", async () => {
   const { trakt, user } = await openCard();
   const release = trakt.holdWrites();
-  await user.click(watched());
-  await user.click(answer("Now"));
+  await watch(user);
   await pass(6 * SECOND);
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
   expect(watched()).toHaveAccessibleDescription("Not on Trakt yet");
@@ -121,36 +127,25 @@ test("only when Trakt has confirmed both writes does the button show as sent and
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-const watch = async (user: UserEvent) => {
-  await user.click(watched());
-  await user.click(answer("Now"));
-};
-
-const sent = () =>
-  vi.waitFor(() => {
-    expect(watched()).toHaveAttribute("aria-pressed", "true");
-    expect(watched()).not.toHaveAccessibleDescription();
-  });
-
 const lastPick = () => screen.findByRole("button", { name: /^Last pick/ });
 
 test("a sent movie is gone from the number on Spin and still shown as watched from the last pick, also after a restart", async () => {
   const { user, close } = await openCard([entry(1), entry(2), entry(3)]);
   await watch(user);
   await pass(8 * SECOND);
-  await sent();
+  await sent("Watched");
 
   await user.click(back());
   expect(await screen.findByRole("button", { name: "Spin (2)" })).toBeVisible();
   await user.click(await lastPick());
   await card();
-  await sent();
+  await sent("Watched");
 
   close();
   const restarted = launch("/");
   await restarted.user.click(await lastPick());
   await card();
-  await sent();
+  await sent("Watched");
 
   await restarted.user.click(spinAgain());
   expect(watched()).toHaveAttribute("aria-pressed", "false");
@@ -185,12 +180,7 @@ test("movies marked one after another are written one by one, each in full", asy
   await pass(10 * SECOND);
 
   await vi.waitFor(() => expect(trakt.writes()).toHaveLength(4));
-  expect(trakt.writes().map(({ path }) => path)).toEqual([
-    "history",
-    "watchlist/remove",
-    "history",
-    "watchlist/remove",
-  ]);
+  expect(sentPaths(trakt)).toEqual([...WATCH, ...WATCH]);
   expect(new Set(trakt.plays().map(({ id }) => id))).toEqual(new Set([1, 2]));
 });
 
@@ -199,7 +189,7 @@ test("a watchlist read before the removal does not bring the movie back, adding 
   const chosen = (await card()).textContent === "Movie 1" ? 1 : 2;
   await watch(user);
   await pass(8 * SECOND);
-  await sent();
+  await sent("Watched");
 
   trakt.fillWatchlist([entry(1), entry(2)]);
   comeBackAfter(6 * MINUTE);
@@ -220,7 +210,7 @@ test("a write Trakt refuses with an old token goes out once with a new one", asy
   await watch(user);
   await pass(8 * SECOND);
 
-  await sent();
+  await sent("Watched");
   expect(trakt.renewals()).toBe(1);
   expect(trakt.plays()).toHaveLength(1);
 });
@@ -239,6 +229,6 @@ test("without a connection Spin again does not send the choice, and it can still
   await user.click(spinAgain());
 
   expect(screen.getByRole("status")).toHaveTextContent("Marked as watched");
-  await user.click(screen.getByRole("button", { name: "Undo" }));
+  await user.click(button("Undo"));
   expect(watched()).toHaveAttribute("aria-pressed", "false");
 });

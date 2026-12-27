@@ -1,16 +1,23 @@
 import { screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { card, openCard, pass, SECOND } from "./test/card";
+import {
+  button,
+  card,
+  openCard,
+  openLastPick,
+  pass,
+  rate,
+  RATED_WATCH,
+  rateAndWatch,
+  SECOND,
+  sent,
+  sentPaths,
+  WATCH,
+  watch,
+} from "./test/card";
 import { launch } from "./test/launch";
 import { entry, type FakeTrakt } from "./test/trakt";
-
-const button = (name: string) => screen.getByRole("button", { name });
-
-const pick = async (user: UserEvent, from: string, score: number) => {
-  await user.click(button(from));
-  await user.click(button(String(score)));
-};
 
 test("a score for a new movie asks when it was watched, then sends the play, the rating and the removal in this order", async () => {
   const { trakt, user } = await openCard();
@@ -40,16 +47,9 @@ test("a score for a new movie asks when it was watched, then sends the play, the
   expect(button("Watched")).not.toHaveAccessibleDescription();
 });
 
-const sent = (name: string) =>
-  vi.waitFor(() => {
-    expect(button(name)).toHaveAttribute("aria-pressed", "true");
-    expect(button(name)).not.toHaveAccessibleDescription();
-  });
-
 const openRated = async (score: number) => {
   const app = await openCard();
-  await pick(app.user, "Rate", score);
-  await app.user.click(button("Now"));
+  await rateAndWatch(app.user, score);
   await pass(10 * SECOND);
   await sent(`${score}/10`);
   return app;
@@ -80,7 +80,7 @@ const undo = (user: UserEvent) => user.click(button("Undo"));
 
 test("Undo of a changed score returns the previous one", async () => {
   const { trakt, user } = await openRated(8);
-  await pick(user, "8/10", 9);
+  await rate(user, "8/10", 9);
   await undo(user);
 
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -100,8 +100,7 @@ const expectUntouched = () => {
 
 test("Undo of a rated new movie takes back the score and the watch", async () => {
   const { trakt, user } = await openCard();
-  await pick(user, "Rate", 8);
-  await user.click(button("Now"));
+  await rateAndWatch(user, 8);
   await undo(user);
 
   expectUntouched();
@@ -111,16 +110,14 @@ test("Undo of a rated new movie takes back the score and the watch", async () =>
 
 test.each([
   ["another score", async (user: UserEvent) => {
-    await pick(user, "Rate", 8);
-    await user.click(button("Now"));
+    await rateAndWatch(user, 8);
     await pass(3 * SECOND);
-    await pick(user, "8/10", 9);
+    await rate(user, "8/10", 9);
   }],
   ["a score after Watched", async (user: UserEvent) => {
-    await user.click(button("Watched"));
-    await user.click(button("Now"));
+    await watch(user);
     await pass(3 * SECOND);
-    await pick(user, "Rate", 9);
+    await rate(user, "Rate", 9);
   }],
 ])("%s within the 5 seconds starts them again, and all goes out as one choice", async (_, choose) => {
   const { trakt, user } = await openCard();
@@ -134,16 +131,15 @@ test.each([
   await pass(8 * SECOND);
   await sent("9/10");
   await sent("Watched");
-  expect(trakt.writes().map(({ path }) => path)).toEqual(["history", "ratings", "watchlist/remove"]);
+  expect(sentPaths(trakt)).toEqual(RATED_WATCH);
   expect(trakt.writes()[1]?.body).toEqual({ movies: [{ ids: { trakt: 1 }, rating: 9 }] });
 });
 
 test("Undo after a second choice returns to the state before the first one", async () => {
   const { trakt, user } = await openCard();
-  await user.click(button("Watched"));
-  await user.click(button("Now"));
-  await pick(user, "Rate", 8);
-  await pick(user, "8/10", 9);
+  await watch(user);
+  await rate(user, "Rate", 8);
+  await rate(user, "8/10", 9);
   await undo(user);
 
   expectUntouched();
@@ -153,8 +149,8 @@ test("Undo after a second choice returns to the state before the first one", asy
 
 test("Undo after two changes of a sent score returns the sent one", async () => {
   const { trakt, user } = await openRated(8);
-  await pick(user, "8/10", 9);
-  await pick(user, "9/10", 10);
+  await rate(user, "8/10", 9);
+  await rate(user, "9/10", 10);
   await undo(user);
 
   await sent("8/10");
@@ -179,15 +175,13 @@ test.each([
 
 test("the score is still on the card after a restart, and Spin again starts without one", async () => {
   const { user, close } = await openCard([entry(1), entry(2)]);
-  await pick(user, "Rate", 8);
-  await user.click(button("Now"));
+  await rateAndWatch(user, 8);
   await pass(10 * SECOND);
   await sent("8/10");
 
   close();
   const restarted = launch("/");
-  await restarted.user.click(await screen.findByRole("button", { name: /^Last pick/ }));
-  await card();
+  await openLastPick(restarted.user);
   await sent("8/10");
 
   await restarted.user.click(button("Spin again"));
@@ -196,8 +190,7 @@ test("the score is still on the card after a restart, and Spin again starts with
 
 test("the only movie of the watchlist can still be rated from Start after it is sent as watched", async () => {
   const { trakt, user } = await openCard();
-  await user.click(button("Watched"));
-  await user.click(button("Now"));
+  await watch(user);
   await pass(8 * SECOND);
   await sent("Watched");
   await user.click(button("Back to start"));
@@ -205,12 +198,12 @@ test("the only movie of the watchlist can still be rated from Start after it is 
 
   await user.click(button("Last pick Movie 1"));
   await card();
-  await pick(user, "Rate", 7);
+  await rate(user, "Rate", 7);
   expect(screen.getByRole("status")).toHaveTextContent("Score is now 7/10");
   await pass(8 * SECOND);
 
   await sent("7/10");
-  expect(trakt.writes().map(({ path }) => path)).toEqual(["history", "watchlist/remove", "ratings"]);
+  expect(sentPaths(trakt)).toEqual([...WATCH, "ratings"]);
 });
 
 test.each([
@@ -220,7 +213,7 @@ test.each([
   vi.spyOn(console, "error").mockImplementation(() => {});
   const { trakt, user } = await openRated(8);
   breakTrakt(trakt);
-  await pick(user, "8/10", 9);
+  await rate(user, "8/10", 9);
   await pass(10 * SECOND);
 
   expect(button("9/10")).toHaveAccessibleDescription("Not on Trakt yet");

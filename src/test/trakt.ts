@@ -51,6 +51,14 @@ export const entry = (id: number, movie: Record<string, unknown> = {}) => ({
 
 type Imdb = { rating: number | null; votes: number | null; link: string | null } | null;
 
+const hold = () => {
+  let open = () => {};
+  const closed = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { closed, open };
+};
+
 export const fakeTrakt = () => {
   const requests = new Map<string, URLSearchParams>();
   const spent = new Set<string>();
@@ -298,11 +306,9 @@ export const fakeTrakt = () => {
     },
     renewals: () => renewals,
     holdRenewals: () => {
-      let release = () => {};
-      gate = new Promise((resolve) => {
-        release = resolve;
-      });
-      return () => release();
+      const { closed, open } = hold();
+      gate = closed;
+      return open;
     },
     fillWatchlist: (entries: unknown[]) => {
       watchlist = entries;
@@ -312,22 +318,18 @@ export const fakeTrakt = () => {
     },
     watchlistReads: () => watchlistReads,
     holdWatchlist: () => {
-      let release = () => {};
-      watchlistGate = new Promise((resolve) => {
-        release = resolve;
-      });
-      return () => release();
+      const { closed, open } = hold();
+      watchlistGate = closed;
+      return open;
     },
     rateOnImdb: (rating: Imdb) => {
       imdb = rating;
     },
     ratingsReads: () => ratingsReads,
     holdRatings: () => {
-      let release = () => {};
-      ratingsGate = new Promise((resolve) => {
-        release = resolve;
-      });
-      return () => release();
+      const { closed, open } = hold();
+      ratingsGate = closed;
+      return open;
     },
     failRatings: () => {
       ratingsFail = true;
@@ -357,18 +359,14 @@ export const fakeTrakt = () => {
       unknownMovies.add(id);
     },
     holdWrites: () => {
-      let release = () => {};
-      writeGate = new Promise((resolve) => {
-        release = resolve;
-      });
-      return () => release();
+      const { closed, open } = hold();
+      writeGate = closed;
+      return open;
     },
     holdAnswers: () => {
-      let release = () => {};
-      answerGate = new Promise((resolve) => {
-        release = resolve;
-      });
-      return () => release();
+      const { closed, open } = hold();
+      answerGate = closed;
+      return open;
     },
     endSession: () => {
       session = null;

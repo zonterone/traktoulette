@@ -22,7 +22,7 @@ export const openCard = async (entries = [entry(1)]) => {
 
 export const WATCH = ["history", "watchlist/remove"];
 
-export const button = (name: string) => screen.getByRole("button", { name });
+export const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
 export const watch = async (user: UserEvent) => {
   await user.click(button("Watched"));

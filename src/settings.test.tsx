@@ -1,12 +1,12 @@
-import { act, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { button, card, pass, sentPaths, watch } from "./test/card";
 import { launch } from "./test/launch";
 import { CLIENT_ID, field, submit } from "./test/owner";
 import { connectButton, signIn, signInFromAnotherTab, spinButton } from "./test/sign-in";
 import { entry, type FakeTrakt, USERNAME } from "./test/trakt";
 
-const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const weighting = () => screen.findByRole("switch", { name: "Movies that waited longer come up more often" });
 
 const openSettings = async (user: UserEvent) => {
@@ -111,7 +111,7 @@ const lastPick = () => screen.queryByRole("button", { name: /^Last pick/ });
 
 const spinOnce = async (user: UserEvent) => {
   await user.click(await spinButton());
-  await screen.findByRole("heading", { name: /^Movie/ });
+  await card();
   await back(user);
   await spinButton();
 };
@@ -220,13 +220,6 @@ test("Sign out removes the posters kept on the phone", async () => {
   expect(remove).toHaveBeenCalledWith("posters");
 });
 
-const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-
-const watch = async (user: UserEvent) => {
-  await user.click(button("Watched"));
-  await user.click(button("Now"));
-};
-
 test("after Sign out a movie watched before is back in the pool of the next sign-in", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const trakt = await signIn();
@@ -253,7 +246,7 @@ test("a watch still waiting to be sent at Sign out never reaches the next sign-i
   const release = trakt.holdWrites();
   const app = launch("/");
   await app.user.click(await spinButton());
-  await screen.findByRole("heading", { name: /^Movie/ });
+  await card();
   await watch(app.user);
   await app.user.click(button("Spin again"));
   await watch(app.user);
@@ -266,7 +259,7 @@ test("a watch still waiting to be sent at Sign out never reaches the next sign-i
   release();
   await pass(10_000);
 
-  expect(trakt.writes().map(({ path }) => path)).toEqual(["history"]);
+  expect(sentPaths(trakt)).toEqual(["history"]);
   expect(await screen.findByRole("button", { name: "Spin (2)" })).toBeVisible();
 });
 
