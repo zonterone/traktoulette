@@ -1,12 +1,16 @@
+import { P } from "ts-pattern";
 import type { Movie } from "./movie";
 
-export type Filters = {
-  genres: string[];
-  fromYear: number | null;
-  toYear: number | null;
-  maxMinutes: number | null;
-  minPercent: number | null;
-};
+const optionalNumber = P.union(P.number, null);
+
+export const filtersPattern = {
+  genres: P.array(P.string),
+  fromYear: optionalNumber,
+  toYear: optionalNumber,
+  maxMinutes: optionalNumber,
+  minPercent: optionalNumber,
+} as const;
+export type Filters = P.infer<typeof filtersPattern>;
 
 export const NO_FILTERS: Filters = {
   genres: [],
@@ -39,14 +43,14 @@ const waiting = (movies: Movie[]) => {
     addedAtMs === null || span === 0 ? 1 : 1 + ((OLDEST_WEIGHT - 1) * (newest - addedAtMs)) / span;
 };
 
-const draw = (movies: Movie[], weigh: (movie: Movie) => number, random: () => number) => {
+const pick = (movies: Movie[], weigh: (movie: Movie) => number, random: () => number) => {
   let left = random() * movies.reduce((sum, movie) => sum + weigh(movie), 0);
-  const drawn = movies.find((movie) => {
+  const picked = movies.find((movie) => {
     left -= weigh(movie);
     return left < 0;
   });
   // Rounding in the sum can leave a little even after the last movie.
-  return drawn ?? movies.at(-1);
+  return picked ?? movies.at(-1);
 };
 
 export const spin = (movies: Movie[], shown: number[], random: () => number, isWeighted: boolean) => {
@@ -54,7 +58,6 @@ export const spin = (movies: Movie[], shown: number[], random: () => number, isW
   const round = isOver ? shown.filter((id) => !movies.some((movie) => movie.id === id)) : shown;
   const unseen = movies.filter(({ id }) => !round.includes(id));
   const others = unseen.filter(({ id }) => id !== shown.at(-1));
-  const candidates = others.length > 0 ? others : unseen;
-  const movie = draw(candidates, isWeighted ? waiting(movies) : () => 1, random);
+  const movie = pick(others.length > 0 ? others : unseen, isWeighted ? waiting(movies) : () => 1, random);
   return movie === undefined ? null : { movie, shown: [...round, movie.id] };
 };

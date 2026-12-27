@@ -18,6 +18,7 @@ export const useSpin = () => {
     cut,
     spin: () => {
       if (reel.state.getState().isSpinning) return;
+      device.getState().reload();
       const { shown, isWeighted, savePick } = device.getState();
       const pick = spin(movies, shown, Math.random, isWeighted);
       if (pick === null) return;

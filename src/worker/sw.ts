@@ -64,6 +64,9 @@ self.addEventListener("fetch", (event) => {
     if (request.destination === "image" && request.mode === "cors") event.respondWith(poster(event));
     return;
   }
-  if (request.mode === "navigate") event.respondWith(fromShell("/", request));
-  else if (paths.has(pathname)) event.respondWith(fromShell(pathname, request));
+  if (request.mode === "navigate") {
+    event.respondWith(fromShell("/", request));
+    return;
+  }
+  if (paths.has(pathname)) event.respondWith(fromShell(pathname, request));
 });

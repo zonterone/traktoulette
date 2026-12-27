@@ -1,11 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { button, card } from "./test/card";
 import { launch } from "./test/launch";
 import { connectButton, signIn, spinButton } from "./test/sign-in";
 import { entry } from "./test/trakt";
-
-const card = () => screen.findByRole("heading", { level: 1, name: /^Movie/ });
 
 test("Spin opens the card of a movie from the watchlist with its details", async () => {
   await signIn();
@@ -72,7 +71,7 @@ test.each([
   expect(screen.getByText(text)).toBeVisible();
 });
 
-const again = () => screen.getByRole("button", { name: "Spin again" });
+const again = () => button("Spin again");
 const title = async () => (await card()).textContent;
 
 test("Spin again shows every movie once before any repeats", async () => {
@@ -124,7 +123,7 @@ test("Start keeps the last pick and opens it without spinning, also after a rest
 
   expect(await card()).toHaveTextContent("Movie 1");
   expect(screen.getByText("2020, 1h 44m, Drama, Science Fiction")).toBeVisible();
-  await restarted.user.click(screen.getByRole("button", { name: "Back to start" }));
+  await restarted.user.click(button("Back to start"));
   expect(await lastPick()).toHaveTextContent("Movie 1");
   expect(within(await lastPick()).getByRole("presentation")).toHaveAttribute("crossorigin", "anonymous");
 });
@@ -164,7 +163,7 @@ test("the last pick can be opened while the watchlist loads", async () => {
 });
 
 test.each([
-  ["the button", (user: UserEvent) => user.click(screen.getByRole("button", { name: "Back to start" }))],
+  ["the button", (user: UserEvent) => user.click(button("Back to start"))],
   ["the phone's gesture", () => window.history.back()],
 ])("however many spins, one step back by %s returns to Start", async (_, back) => {
   const trakt = await signIn();
@@ -221,13 +220,13 @@ test("changing filters does not restart the round", async () => {
   const { user } = launch("/");
   const toggle = async (...genres: string[]) => {
     await user.click(await screen.findByRole("button", { name: /^Genres/ }));
-    for (const genre of genres) await user.click(screen.getByRole("button", { name: genre }));
-    await user.click(screen.getByRole("button", { name: "Done" }));
+    for (const genre of genres) await user.click(button(genre));
+    await user.click(button("Done"));
   };
   const spinOnce = async () => {
     await user.click(await spinButton());
     const shown = await title();
-    await user.click(screen.getByRole("button", { name: "Back to start" }));
+    await user.click(button("Back to start"));
     await lastPick();
     return shown;
   };
@@ -248,14 +247,14 @@ test("the last pick makes room for the filter options and stays when nothing mat
   const { user } = launch("/");
   await user.click(await spinButton());
   await card();
-  await user.click(screen.getByRole("button", { name: "Back to start" }));
+  await user.click(button("Back to start"));
   await lastPick();
 
-  await user.click(screen.getByRole("button", { name: "Minimum Trakt rating: anything" }));
+  await user.click(button("Minimum Trakt rating: anything"));
   expect(screen.queryByRole("button", { name: /^Last pick/ })).not.toBeInTheDocument();
 
-  await user.click(screen.getByRole("button", { name: "85%" }));
-  await user.click(screen.getByRole("button", { name: "Done" }));
+  await user.click(button("85%"));
+  await user.click(button("Done"));
   expect(screen.getByText("No movies match")).toBeVisible();
   await user.click(await lastPick());
 

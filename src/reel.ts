@@ -26,16 +26,16 @@ const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").match
 
 export const createReel = () => {
   const state = createStore<Reel>(() => STILL);
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: number | undefined;
 
   const stop = () => {
-    clearTimeout(timer);
+    window.clearTimeout(timer);
     state.setState(STILL);
   };
 
   const run = ([cut, ...rest]: Cut[]) => {
     state.setState({ isSpinning: true, cut: cut?.title ?? null });
-    timer = cut === undefined ? setTimeout(stop, HOLD_MS) : setTimeout(run, cut.ms, rest);
+    timer = cut === undefined ? window.setTimeout(stop, HOLD_MS) : window.setTimeout(run, cut.ms, rest);
   };
 
   return {

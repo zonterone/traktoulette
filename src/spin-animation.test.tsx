@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
+import { button, pass } from "./test/card";
 import { launch } from "./test/launch";
 import { allowMotion, reduceMotion } from "./test/motion";
 import { signIn, spinButton } from "./test/sign-in";
@@ -9,13 +10,10 @@ const heading = () => screen.getByRole("heading", { level: 1 });
 const title = () => heading().textContent;
 const details = () => screen.queryByRole("link", { name: "Open on Trakt" });
 const poster = () => screen.queryByRole("img", { name: "Movie poster" });
-const button = (name: string | RegExp) => screen.getByRole("button", { name });
-
-const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 const press = async (target: HTMLElement) => {
   fireEvent.click(target);
-  await wait(0);
+  await pass(0);
 };
 
 const leave = async (go: () => void) => {
@@ -24,7 +22,7 @@ const leave = async (go: () => void) => {
     go();
     await left;
   });
-  await wait(0);
+  await pass(0);
 };
 
 const pressBack = () => fireEvent.click(button("Back to start"));
@@ -48,7 +46,7 @@ const spin = () => press(button(/^Spin/));
 const titlesUntilLanding = async () => {
   const titles = [title()];
   for (const ms of CUTS_MS) {
-    await wait(ms);
+    await pass(ms);
     titles.push(title());
   }
   return titles;
@@ -60,19 +58,19 @@ test("titles change with hard cuts, slow down and stop on the picked movie, then
 
   for (const ms of CUTS_MS) {
     const shown = title();
-    await wait(ms - 1);
+    await pass(ms - 1);
     expect(title()).toBe(shown);
-    await wait(1);
+    await pass(1);
     expect(title()).not.toBe(shown);
   }
   const picked = title();
 
-  await wait(HOLD_MS - 1);
+  await pass(HOLD_MS - 1);
   expect(title()).toBe(picked);
   expect(details()).not.toBeInTheDocument();
   expect(poster()).not.toBeInTheDocument();
 
-  await wait(1);
+  await pass(1);
   expect(title()).toBe(picked);
   expect(details()).toBeVisible();
   expect(poster()).toBeVisible();
@@ -101,7 +99,7 @@ test("a pool of one movie spins on its title", async () => {
   await spin();
 
   expect(new Set(await titlesUntilLanding())).toEqual(new Set(["Movie 1"]));
-  await wait(HOLD_MS);
+  await pass(HOLD_MS);
   expect(details()).toBeVisible();
 });
 
@@ -113,9 +111,9 @@ test("the poster of the picked movie loads once, while the titles change", async
   const src = loading.getAttribute("src");
   expect(loading).toHaveAttribute("crossorigin", "anonymous");
   expect(poster()).not.toBeInTheDocument();
-  await wait(1000);
+  await pass(1000);
   fireEvent.load(loading);
-  await wait(SPIN_MS - 1000);
+  await pass(SPIN_MS - 1000);
 
   expect(poster()).toBe(loading);
   expect(loading).toHaveAttribute("src", src);
@@ -126,18 +124,18 @@ test("the poster of the picked movie loads once, while the titles change", async
 test("Spin again plays the animation too and does nothing until it ends", async () => {
   await open([entry(1), entry(2), entry(3)]);
   await spin();
-  await wait(SPIN_MS);
+  await pass(SPIN_MS);
   const seen = [title()];
 
   for (const _ of ["second", "third"]) {
     await press(button("Spin again"));
     expect(details()).not.toBeInTheDocument();
-    await wait(1000);
+    await pass(1000);
     await press(button("Spin again"));
-    await wait(SPIN_MS - 1000 - 1);
+    await pass(SPIN_MS - 1000 - 1);
     await press(button("Spin again"));
     expect(details()).not.toBeInTheDocument();
-    await wait(1);
+    await pass(1);
     expect(details()).toBeVisible();
     seen.push(title());
   }
@@ -154,7 +152,7 @@ test.each([
   // An answered request leaves a keep-alive timer of the fake network behind.
   trakt.holdRatings();
   await spin();
-  await wait(ms);
+  await pass(ms);
 
   await leave(back);
   const lastPick = button(/^Last pick/);
@@ -164,7 +162,7 @@ test.each([
   expect(title()).toBe(picked);
   expect(details()).toBeVisible();
   const timers = vi.getTimerCount();
-  await wait(SPIN_MS);
+  await pass(SPIN_MS);
   expect(vi.getTimerCount()).toBe(timers);
   expect(title()).toBe(picked);
 });
@@ -172,7 +170,7 @@ test.each([
 test("opening the last pick plays no animation", async () => {
   await open([entry(1), entry(2), entry(3)]);
   await spin();
-  await wait(SPIN_MS);
+  await pass(SPIN_MS);
   const picked = title();
   await leave(pressBack);
 
@@ -199,7 +197,7 @@ test("with reduced motion the picked movie appears at once", async () => {
 test("a screen reader hears only the picked title, once", async () => {
   await open([entry(1), entry(2), entry(3)]);
   await spin();
-  await wait(SPIN_MS);
+  await pass(SPIN_MS);
   const live = heading();
   expect(live).toHaveAttribute("aria-live", "polite");
 
@@ -207,7 +205,7 @@ test("a screen reader hears only the picked title, once", async () => {
   const heard: string[] = [];
   for (let ms = 0; ms <= SPIN_MS; ms += 10) {
     heard.push(screen.queryByRole("heading", { level: 1, name: /./ }) === null ? "" : title());
-    await wait(10);
+    await pass(10);
   }
 
   expect(heading()).toBe(live);
@@ -220,10 +218,10 @@ test("Rate and Watched are off during the spin", async () => {
 
   expect(button("Rate")).toBeDisabled();
   expect(button("Watched")).toBeDisabled();
-  await wait(SPIN_MS - 1);
+  await pass(SPIN_MS - 1);
   expect(button("Watched")).toBeDisabled();
 
-  await wait(1);
+  await pass(1);
   expect(button("Watched")).toBeEnabled();
   expect(button("Rate")).toBeEnabled();
 });
@@ -232,14 +230,14 @@ test("a watch not confirmed yet does not show on the button until the spin ends"
   const trakt = await open([entry(1)]);
   trakt.holdWrites();
   await spin();
-  await wait(SPIN_MS);
+  await pass(SPIN_MS);
   await press(button("Watched"));
   await press(button("Now"));
 
   await press(button("Spin again"));
   expect(button("Watched")).not.toHaveAccessibleDescription();
   await press(button("Spin again"));
-  await wait(SPIN_MS);
+  await pass(SPIN_MS);
 
   expect(button("Watched")).toHaveAccessibleDescription("Not on Trakt yet");
 });

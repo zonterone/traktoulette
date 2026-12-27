@@ -22,7 +22,7 @@ export const openCard = async (entries = [entry(1)]) => {
 
 export const WATCH = ["history", "watchlist/remove"];
 
-export const button = (name: string) => screen.getByRole("button", { name });
+export const button = (name: string | RegExp) => screen.getByRole("button", { name });
 
 export const watch = async (user: UserEvent) => {
   await user.click(button("Watched"));
@@ -30,6 +30,12 @@ export const watch = async (user: UserEvent) => {
 };
 
 export const sentPaths = (trakt: FakeTrakt) => trakt.writes().map(({ path }) => path);
+
+export const playedAtMs = (trakt: FakeTrakt) => {
+  const [play] = trakt.plays();
+  if (play === undefined) throw new Error("Trakt has no play");
+  return Date.parse(play.watchedAt);
+};
 
 export const saved = () => screen.queryByText("Saved on this phone");
 

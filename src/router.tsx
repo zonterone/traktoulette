@@ -6,6 +6,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { DeviceStore } from "./device";
+import type { Recorder } from "./recorder";
 import type { ReelPlayer } from "./reel";
 import { MovieCard } from "./screens/movie-card";
 import { Settings } from "./screens/settings";
@@ -13,9 +14,8 @@ import { Setup } from "./screens/setup";
 import { Start } from "./screens/start";
 import type { Trakt } from "./trakt";
 import { Shell } from "./ui/shell";
-import type { WatchRecorder } from "./watch-recorder";
 
-type Context = { device: DeviceStore; trakt: Trakt; recorder: WatchRecorder; reel: ReelPlayer };
+type Context = { device: DeviceStore; trakt: Trakt; recorder: Recorder; reel: ReelPlayer };
 
 const root = createRootRouteWithContext<Context>()({
   beforeLoad: ({ context, location }) => {
