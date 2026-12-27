@@ -22,10 +22,11 @@ const ATTEMPT = "traktoulette-sign-in";
 export const SESSION = "traktoulette-session";
 const PAGE_LIMIT = 250;
 const WRITE_GAP_MS = 1100;
+const DEFAULT_REST_MS = 60_000;
 
 export const REDIRECT_URI = `${window.location.origin}/callback`;
 
-type Failure = "unreachable" | "refused" | "failed";
+type Failure = "unreachable" | "refused" | "rejected" | "failed";
 
 const sessionPattern = {
   clientId: P.string,
@@ -79,9 +80,21 @@ const leave = fromAsyncThrowable(
   (error) => error,
 );
 
-const send = (url: string, init: RequestInit, refusals: number[]): ResultAsync<Response, Failure> =>
+const restMs = (response: Response) => Number(response.headers.get("Retry-After")) * 1000 || DEFAULT_REST_MS;
+
+const send = (
+  url: string,
+  init: RequestInit,
+  refusals: number[],
+  onLimit = (_restMs: number) => {},
+): ResultAsync<Response, Failure> =>
   fromAsyncThrowable(fetch, () => "unreachable" as const)(url, init).andThen((response) => {
     if (refusals.includes(response.status)) return err("refused" as const);
+    if (response.status === 429) {
+      onLimit(restMs(response));
+      return err("failed" as const);
+    }
+    if (response.status >= 400 && response.status < 500) return err("rejected" as const);
     if (!response.ok) return err("failed" as const);
     return ok(response);
   });
@@ -109,7 +122,12 @@ const grant = (clientId: string, body: Record<string, string>): ResultAsync<Sess
       : err("failed" as const),
   );
 
-const call = (path: string, { clientId, accessToken }: Session, body?: object) =>
+const call = (
+  path: string,
+  { clientId, accessToken }: Session,
+  onLimit: (restMs: number) => void,
+  body?: object,
+) =>
   send(
     `${API}${path}`,
     {
@@ -124,9 +142,15 @@ const call = (path: string, { clientId, accessToken }: Session, body?: object) =
       },
     },
     [401, 403],
+    onLimit,
   );
 
 const lacksMovie = isMatching({ not_found: { movies: [P._, ...P.array()] } });
+
+const isPlay = isMatching({ watched_at: P.string });
+
+// Trakt cuts the time of a play down to the minute.
+const minute = (time: string) => Math.floor(Date.parse(time) / 60_000);
 
 const unanswered = () => sessionStorage.getItem(ATTEMPT) !== null;
 
@@ -147,6 +171,11 @@ export const createTrakt = () => {
     }),
   );
   const signIn = createStore<SignIn>()(() => ({ status: unanswered() ? "refused" : "idle" }));
+
+  let restsUntilMs = 0;
+  const rest = (forMs: number) => {
+    restsUntilMs = Date.now() + forMs;
+  };
 
   const reload = () => {
     void access.persist.rehydrate();
@@ -227,7 +256,7 @@ export const createTrakt = () => {
 
   const retry = (path: string, refused: Session, body?: object) =>
     renew(refused).andThen((renewed) =>
-      call(path, renewed, body).orTee((failure) => {
+      call(path, renewed, rest, body).orTee((failure) => {
         if (failure === "refused") replace(renewed, null);
       }),
     );
@@ -237,7 +266,7 @@ export const createTrakt = () => {
     if (session === null) return errAsync("refused");
     return (session.expiresAt > Date.now() ? okAsync(session) : renew(session))
       .andThen((current) =>
-        call(path, current, body).orElse((failure) =>
+        call(path, current, rest, body).orElse((failure) =>
           failure === "refused" ? retry(path, current, body) : err(failure),
         ),
       )
@@ -274,18 +303,32 @@ export const createTrakt = () => {
   let turn: PromiseLike<void> = Promise.resolve();
 
   const write = (path: string, body: object) => {
+    if (Date.now() < restsUntilMs) return errAsync("failed" as const);
     const answer = fromSafePromise(turn).andThen(() => request(path, body));
     turn = answer.then(() => new Promise((resolve) => setTimeout(resolve, WRITE_GAP_MS)));
     return answer;
   };
 
+  const rested = () => turn;
+
   const add = (path: string, movie: object): ResultAsync<void, Failure> =>
     write(path, { movies: [movie] })
       .andThen(json)
-      .andThen((answer) => (lacksMovie(answer) ? err("failed" as const) : ok()));
+      .andThen((answer) => (lacksMovie(answer) ? err("rejected" as const) : ok()));
 
   const addToHistory = (movieId: number, watchedAt: string) =>
     add("/sync/history", { ids: { trakt: movieId }, watched_at: watchedAt });
+
+  const hasPlay = (movieId: number, watchedAt: string): ResultAsync<boolean, Failure> =>
+    Date.now() < restsUntilMs
+      ? errAsync("failed")
+      : request(`/sync/history/movies/${movieId}?page=1&limit=${PAGE_LIMIT}`)
+          .andThen(json)
+          .andThen((plays) =>
+            Array.isArray(plays)
+              ? ok(plays.some((play) => isPlay(play) && minute(play.watched_at) === minute(watchedAt)))
+              : err("failed" as const),
+          );
 
   const rate = (movieId: number, score: number) => add("/sync/ratings", { ids: { trakt: movieId }, rating: score });
 
@@ -309,8 +352,10 @@ export const createTrakt = () => {
     username,
     imdbRating,
     addToHistory,
+    hasPlay,
     rate,
     removeFromWatchlist,
+    rested,
   };
 };
 

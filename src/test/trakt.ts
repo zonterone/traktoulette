@@ -73,9 +73,15 @@ export const fakeTrakt = () => {
   const ratingsReads: number[] = [];
   const writes: { path: Write; body: unknown }[] = [];
   const plays: { id: number; watchedAt: string }[] = [];
+  const attempts: Write[] = [];
+  const historyReads: number[] = [];
   const broken = new Set<Write>();
+  const mute = new Set<Write>();
+  let restUntilMs = 0;
+  let restSeconds = 0;
   const unknownMovies = new Set<number>();
   let writeGate = Promise.resolve();
+  let answerGate = Promise.resolve();
   let isWriting = false;
   let lastWriteEndMs = -Infinity;
 
@@ -106,6 +112,10 @@ export const fakeTrakt = () => {
   const write = async (request: Request, path: Write, answer: (body: unknown) => Response) => {
     if (request.headers.get("content-type") !== "application/json") return new HttpResponse(null, { status: 412 });
     if (!isSignedIn(request)) return new HttpResponse(null, { status: refusal });
+    attempts.push(path);
+    if (Date.now() < restUntilMs) {
+      return new HttpResponse(null, { status: 429, headers: { "Retry-After": String(restSeconds) } });
+    }
     if (isWriting || Date.now() - lastWriteEndMs < WRITE_GAP_MS) return new HttpResponse(null, { status: 429 });
     isWriting = true;
     const body: unknown = await request.json();
@@ -114,7 +124,9 @@ export const fakeTrakt = () => {
     lastWriteEndMs = Date.now();
     if (broken.has(path)) return new HttpResponse(null, { status: 503 });
     writes.push({ path, body });
-    return answer(body);
+    const response = answer(body);
+    await answerGate;
+    return mute.has(path) ? HttpResponse.error() : response;
   };
 
   const recordPlay = (body: unknown) => {
@@ -236,6 +248,23 @@ export const fakeTrakt = () => {
       return HttpResponse.json({ trakt, imdb: answer, tmdb: null, metascore: null, rotten_tomatoes: null });
     }),
     http.post("https://api.trakt.tv/sync/history", ({ request }) => write(request, "history", recordPlay)),
+    http.get<{ id: string }>("https://api.trakt.tv/sync/history/movies/:id", ({ request, params }) => {
+      if (!isSignedIn(request)) return new HttpResponse(null, { status: refusal });
+      const id = Number(params.id);
+      historyReads.push(id);
+      return HttpResponse.json(
+        plays
+          .filter((play) => play.id === id)
+          .map(({ watchedAt }, index) => ({
+            id: index + 1,
+            watched_at: `${watchedAt.slice(0, 16)}:00.000Z`,
+            action: "watch",
+            type: "movie",
+            movie: { title: `Movie ${id}`, year: 2020, ids: { trakt: id } },
+          }))
+          .reverse(),
+      );
+    }),
     http.post("https://api.trakt.tv/sync/ratings", ({ request }) => write(request, "ratings", rate)),
     http.post("https://api.trakt.tv/sync/watchlist/remove", ({ request }) =>
       write(request, "watchlist/remove", unlist),
@@ -306,12 +335,32 @@ export const fakeTrakt = () => {
     breakWrite: (path: Write) => {
       broken.add(path);
     },
+    loseAnswer: (path: Write) => {
+      mute.add(path);
+    },
+    mend: () => {
+      broken.clear();
+      mute.clear();
+    },
+    limitWrites: (seconds: number) => {
+      restSeconds = seconds;
+      restUntilMs = Date.now() + seconds * 1000;
+    },
+    attempts: () => attempts,
+    historyReads: () => historyReads,
     forgetMovie: (id: number) => {
       unknownMovies.add(id);
     },
     holdWrites: () => {
       let release = () => {};
       writeGate = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => release();
+    },
+    holdAnswers: () => {
+      let release = () => {};
+      answerGate = new Promise((resolve) => {
         release = resolve;
       });
       return () => release();

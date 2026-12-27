@@ -10,6 +10,7 @@ import { BackButton } from "../ui/back-button";
 import { Cell } from "../ui/cell";
 import { Message } from "../ui/message";
 import { SpinButton } from "../ui/spin-button";
+import { TextAction } from "../ui/text-action";
 import { TextLink } from "../ui/text-link";
 import { useSpin } from "../use-spin";
 import { UNDO_SECONDS } from "../watch-recorder";
@@ -39,14 +40,13 @@ export const MovieCard = () => {
   const details = useRef<HTMLDivElement>(null);
   const isWatched = useStore(device, (state) => state.isLastPickWatched);
   const savedScore = useStore(device, (state) => state.lastPickScore);
-  const { undoable, unconfirmed } = useStore(recorder.recording);
+  const undoable = useStore(recorder.recording, (state) => state.undoable);
+  const unsent = useStore(recorder.unsent, (state) => state.choices);
   const [question, setQuestion] = useState<Question | null>(null);
   if (movie === null) return null;
 
   const summary = facts(movie);
-  const waiting = isSpinning
-    ? []
-    : [...unconfirmed, ...(undoable === null ? [] : [undoable.choice])].filter(({ movieId }) => movieId === movie.id);
+  const waiting = isSpinning ? [] : unsent.filter(({ movieId }) => movieId === movie.id);
   const isWatchWaiting = waiting.some(({ watchedAt }) => watchedAt !== null);
   const isScoreWaiting = waiting.some(({ score }) => score !== null && score !== savedScore);
   const score = waiting.findLast((choice) => choice.score !== null)?.score ?? savedScore;
@@ -103,6 +103,13 @@ export const MovieCard = () => {
               <Cell kind="action" isOn isPush label="Undo" onClick={recorder.undo} />
             </div>
           }
+        />
+      )}
+      {undoable === null && question === null && waiting.some(({ failures }) => failures > 0) && (
+        <Message
+          title="Saved on this phone"
+          text="Not on Trakt yet. Sends when the app is open and online."
+          action={<TextAction label="Try again" onClick={recorder.retry} />}
         />
       )}
       <div inert={question !== null} className="grid flex-none grid-cols-[1fr_2fr] grid-rows-[58px_58px] gap-0.5">
