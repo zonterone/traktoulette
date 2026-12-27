@@ -3,6 +3,7 @@ import { expect, test, vi } from "vitest";
 import { launch } from "./test/launch";
 import { connectButton, signIn } from "./test/sign-in";
 import { entry } from "./test/trakt";
+import { comeBackAfter } from "./test/visibility";
 
 const MINUTE = 60 * 1000;
 
@@ -12,17 +13,6 @@ const spin = (size: number) => screen.findByRole("button", { name: `Spin (${size
 const tryAgain = () => screen.findByRole("button", { name: "Try again" });
 
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
-
-const comeBackAfter = (time: number) => {
-  const visibility = vi.spyOn(document, "visibilityState", "get");
-  const show = (state: DocumentVisibilityState) => {
-    visibility.mockReturnValue(state);
-    act(() => void document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
-  };
-  show("hidden");
-  vi.setSystemTime(Date.now() + time);
-  show("visible");
-};
 
 test("Start counts the whole watchlist, however many pages it takes", async () => {
   const trakt = await signIn();

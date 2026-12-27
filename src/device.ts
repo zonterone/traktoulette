@@ -8,6 +8,8 @@ type Device = {
   clientId: string | null;
   saveClientId: (clientId: string) => void;
   lastPick: Movie | null;
+  isLastPickWatched: boolean;
+  confirmWatched: (movieId: number) => void;
   shown: number[];
   savePick: (pick: { movie: Movie; shown: number[] }) => void;
   filters: Filters;
@@ -37,6 +39,8 @@ const isPickHolder = isMatching({
   },
 });
 
+const isWatchedHolder = isMatching({ isLastPickWatched: P.boolean });
+
 const isRoundHolder = isMatching({ shown: P.array(P.number) });
 
 const isFiltersHolder = isMatching({
@@ -56,8 +60,13 @@ export const createDevice = () =>
         clientId: null,
         saveClientId: (clientId) => set({ clientId }),
         lastPick: null,
+        isLastPickWatched: false,
+        confirmWatched: (movieId) =>
+          set(({ lastPick, isLastPickWatched }) => ({
+            isLastPickWatched: isLastPickWatched || lastPick?.id === movieId,
+          })),
         shown: [],
-        savePick: ({ movie, shown }) => set({ lastPick: movie, shown }),
+        savePick: ({ movie, shown }) => set({ lastPick: movie, isLastPickWatched: false, shown }),
         filters: NO_FILTERS,
         saveFilters: (change) => set(({ filters }) => ({ filters: { ...filters, ...change } })),
       }),
@@ -68,6 +77,7 @@ export const createDevice = () =>
           ...(isClientIdHolder(stored) && { clientId: stored.clientId }),
           ...(isFiltersHolder(stored) && { filters: stored.filters }),
           ...(isPickHolder(stored) && { lastPick: stored.lastPick }),
+          ...(isWatchedHolder(stored) && { isLastPickWatched: stored.isLastPickWatched }),
           ...(isRoundHolder(stored) && { shown: stored.shown }),
         }),
       },

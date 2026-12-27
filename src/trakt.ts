@@ -3,6 +3,7 @@ import {
   errAsync,
   fromAsyncThrowable,
   fromPromise,
+  fromSafePromise,
   fromThrowable,
   ok,
   okAsync,
@@ -20,6 +21,7 @@ const API = "https://api.trakt.tv";
 const ATTEMPT = "traktoulette-sign-in";
 const SESSION = "traktoulette-session";
 const PAGE_LIMIT = 250;
+const WRITE_GAP_MS = 1100;
 
 export const REDIRECT_URI = `${window.location.origin}/callback`;
 
@@ -105,12 +107,15 @@ const grant = (clientId: string, body: Record<string, string>): ResultAsync<Sess
       : err("failed" as const),
   );
 
-const get = (path: string, { clientId, accessToken }: Session) =>
+const call = (path: string, { clientId, accessToken }: Session, body?: object) =>
   send(
     `${API}${path}`,
     {
+      method: body === undefined ? "GET" : "POST",
       cache: "no-store",
+      body: JSON.stringify(body),
       headers: {
+        ...(body !== undefined && { "Content-Type": "application/json" }),
         Authorization: `Bearer ${accessToken}`,
         "trakt-api-key": clientId,
         "trakt-api-version": "2",
@@ -118,6 +123,8 @@ const get = (path: string, { clientId, accessToken }: Session) =>
     },
     [401, 403],
   );
+
+const lacksMovie = isMatching({ not_found: { movies: [P._, ...P.array()] } });
 
 const unanswered = () => sessionStorage.getItem(ATTEMPT) !== null;
 
@@ -216,19 +223,21 @@ export const createTrakt = () => {
       () => "failed" as const,
     )().andThen((result) => result);
 
-  const retry = (path: string, refused: Session) =>
+  const retry = (path: string, refused: Session, body?: object) =>
     renew(refused).andThen((renewed) =>
-      get(path, renewed).orTee((failure) => {
+      call(path, renewed, body).orTee((failure) => {
         if (failure === "refused") replace(renewed, null);
       }),
     );
 
-  const read = (path: string): ResultAsync<Response, Failure> => {
+  const request = (path: string, body?: object): ResultAsync<Response, Failure> => {
     const { session } = access.getState();
     if (session === null) return errAsync("refused");
     return (session.expiresAt > Date.now() ? okAsync(session) : renew(session))
       .andThen((current) =>
-        get(path, current).orElse((failure) => (failure === "refused" ? retry(path, current) : err(failure))),
+        call(path, current, body).orElse((failure) =>
+          failure === "refused" ? retry(path, current, body) : err(failure),
+        ),
       )
       .orTee((failure) => {
         if (failure === "refused") signIn.setState({ status: "idle" });
@@ -236,7 +245,7 @@ export const createTrakt = () => {
   };
 
   const entries = (page: number): ResultAsync<unknown[], Failure> =>
-    read(`/sync/watchlist/movies/added/asc?extended=full&page=${page}&limit=${PAGE_LIMIT}`).andThen((response) =>
+    request(`/sync/watchlist/movies/added/asc?extended=full&page=${page}&limit=${PAGE_LIMIT}`).andThen((response) =>
       json(response).andThen((body) => {
         if (!Array.isArray(body)) return err("failed" as const);
         const loaded: unknown[] = body;
@@ -252,13 +261,29 @@ export const createTrakt = () => {
       return [...new Map(movies.map((movie) => [movie.id, movie])).values()];
     });
 
+  let turn: PromiseLike<void> = Promise.resolve();
+
+  const write = (path: string, body: object) => {
+    const answer = fromSafePromise(turn).andThen(() => request(path, body));
+    turn = answer.then(() => new Promise((resolve) => setTimeout(resolve, WRITE_GAP_MS)));
+    return answer;
+  };
+
+  const addToHistory = (movieId: number, watchedAt: string): ResultAsync<void, Failure> =>
+    write("/sync/history", { movies: [{ ids: { trakt: movieId }, watched_at: watchedAt }] })
+      .andThen(json)
+      .andThen((answer) => (lacksMovie(answer) ? err("failed" as const) : ok()));
+
+  const removeFromWatchlist = (movieId: number): ResultAsync<void, Failure> =>
+    write("/sync/watchlist/remove", { movies: [{ ids: { trakt: movieId } }] }).map(() => undefined);
+
   const forget = () => {
     sessionStorage.removeItem(ATTEMPT);
     access.setState({ session: null });
     signIn.setState({ status: "idle" });
   };
 
-  return { access, signIn, connect, resume, finish, forget, watchlist };
+  return { access, signIn, connect, resume, finish, forget, watchlist, addToHistory, removeFromWatchlist };
 };
 
 export type Trakt = ReturnType<typeof createTrakt>;

@@ -12,8 +12,9 @@ import { Setup } from "./screens/setup";
 import { Start } from "./screens/start";
 import type { Trakt } from "./trakt";
 import { Shell } from "./ui/shell";
+import type { WatchRecorder } from "./watch-recorder";
 
-type Context = { device: DeviceStore; trakt: Trakt };
+type Context = { device: DeviceStore; trakt: Trakt; recorder: WatchRecorder };
 
 const root = createRootRouteWithContext<Context>()({
   beforeLoad: ({ context, location }) => {
@@ -43,6 +44,7 @@ const movie = createRoute({
   beforeLoad: ({ context }) => {
     if (context.device.getState().lastPick === null) throw redirect({ to: "/" });
   },
+  onLeave: ({ context }) => context.recorder.sendNow(),
   component: MovieCard,
 });
 const settings = createRoute({

@@ -1,13 +1,17 @@
 import { useRouteContext } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "zustand";
 import { duration, genreName } from "../labels";
 import type { Movie } from "../movie";
 import { traktPage } from "../trakt-movie";
 import { BackButton } from "../ui/back-button";
+import { Cell } from "../ui/cell";
+import { Message } from "../ui/message";
 import { SpinButton } from "../ui/spin-button";
 import { TextLink } from "../ui/text-link";
 import { useSpin } from "../use-spin";
+import { UNDO_SECONDS } from "../watch-recorder";
+import { WhenPanel } from "./when-panel";
 
 const facts = ({ year, runtimeMinutes, genres }: Movie) =>
   [year, runtimeMinutes === null ? null : duration(runtimeMinutes), ...genres.map(genreName)]
@@ -15,15 +19,21 @@ const facts = ({ year, runtimeMinutes, genres }: Movie) =>
     .join(", ");
 
 export const MovieCard = () => {
-  const { device } = useRouteContext({ from: "__root__" });
+  const { device, recorder } = useRouteContext({ from: "__root__" });
   const movie = useStore(device, (state) => state.lastPick);
   const { size, spin } = useSpin();
   const details = useRef<HTMLDivElement>(null);
+  const isWatched = useStore(device, (state) => state.isLastPickWatched);
+  const { undoable, unconfirmed } = useStore(recorder.recording);
+  const [isAsking, setIsAsking] = useState(false);
   if (movie === null) return null;
 
   const summary = facts(movie);
+  const isWaiting =
+    undoable?.watch.movieId === movie.id || unconfirmed.some(({ movieId }) => movieId === movie.id);
 
   const spinAgain = () => {
+    recorder.sendNow();
     spin();
     if (details.current !== null) details.current.scrollTop = 0;
   };
@@ -57,9 +67,45 @@ export const MovieCard = () => {
           </div>
         </div>
       </div>
-      <SpinButton kind="again" disabled={size === 0} onClick={spinAgain}>
-        Spin again
-      </SpinButton>
+      {undoable !== null && !isAsking && (
+        <Message
+          title="Marked as watched"
+          text={`Sends to Trakt in ${undoable.secondsLeft} s`}
+          timeLeft={undoable.secondsLeft / UNDO_SECONDS}
+          action={
+            <div className="inline-28 flex-none">
+              <Cell kind="action" isOn isPush label="Undo" onClick={recorder.undo} />
+            </div>
+          }
+        />
+      )}
+      <div inert={isAsking} className="grid flex-none grid-cols-[1fr_2fr] grid-rows-[58px_58px] gap-0.5">
+        {/* TODO(#12): open the rating */}
+        <Cell kind="action" label="Rate" disabled onClick={() => {}} />
+        <div className="row-span-2">
+          <SpinButton kind="again" disabled={size === 0} onClick={spinAgain}>
+            Spin again
+          </SpinButton>
+        </div>
+        <Cell
+          kind="action"
+          label="Watched"
+          isWaiting={isWaiting}
+          isSent={isWatched && !isWaiting}
+          isLocked={isWatched || isWaiting}
+          onClick={() => setIsAsking(true)}
+        />
+      </div>
+      {isAsking && (
+        <WhenPanel
+          movie={movie}
+          onAnswer={(watchedAt) => {
+            recorder.record({ movieId: movie.id, watchedAt });
+            setIsAsking(false);
+          }}
+          onCancel={() => setIsAsking(false)}
+        />
+      )}
     </div>
   );
 };
