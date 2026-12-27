@@ -4,12 +4,14 @@ type Props = {
   label: string;
   value: string;
   note: string;
+  warning: string | null;
   error: string | null;
   onChange: (value: string) => void;
 };
 
-export const TextField = ({ label, value, note, error, onChange }: Props) => {
+export const TextField = ({ label, value, note, warning, error, onChange }: Props) => {
   const id = useId();
+  const alert = error ?? warning;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-1">
@@ -31,7 +33,7 @@ export const TextField = ({ label, value, note, error, onChange }: Props) => {
         />
       </div>
       <p id={`${id}-note`} aria-live="polite" className="flex gap-2 text-read leading-[1.35]">
-        {error === null ? (
+        {alert === null ? (
           note
         ) : (
           <>
@@ -41,7 +43,7 @@ export const TextField = ({ label, value, note, error, onChange }: Props) => {
             >
               !
             </span>
-            <span className="font-semibold">{error}</span>
+            <span className="font-semibold">{alert}</span>
           </>
         )}
       </p>

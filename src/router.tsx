@@ -6,6 +6,8 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import type { DeviceStore } from "./device";
+import type { Recorder } from "./recorder";
+import type { ReelPlayer } from "./reel";
 import { MovieCard } from "./screens/movie-card";
 import { Settings } from "./screens/settings";
 import { Setup } from "./screens/setup";
@@ -13,7 +15,7 @@ import { Start } from "./screens/start";
 import type { Trakt } from "./trakt";
 import { Shell } from "./ui/shell";
 
-type Context = { device: DeviceStore; trakt: Trakt };
+type Context = { device: DeviceStore; trakt: Trakt; recorder: Recorder; reel: ReelPlayer };
 
 const root = createRootRouteWithContext<Context>()({
   beforeLoad: ({ context, location }) => {
@@ -37,7 +39,18 @@ const callback = createRoute({
   },
 });
 
-const movie = createRoute({ getParentRoute: () => root, path: "/movie", component: MovieCard });
+const movie = createRoute({
+  getParentRoute: () => root,
+  path: "/movie",
+  beforeLoad: ({ context }) => {
+    if (context.device.getState().lastPick === null) throw redirect({ to: "/" });
+  },
+  onLeave: ({ context }) => {
+    context.reel.stop();
+    context.recorder.sendNow();
+  },
+  component: MovieCard,
+});
 const settings = createRoute({
   getParentRoute: () => root,
   path: "/settings",

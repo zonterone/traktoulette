@@ -2,32 +2,13 @@ import { screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { launch } from "./test/launch";
 import { CLIENT_ID, field, submit } from "./test/owner";
+import { connectButton, leave, signIn, spinButton } from "./test/sign-in";
 import { fakeTrakt } from "./test/trakt";
 
 const comeBack = () =>
   window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
 
 const NEW_CLIENT_ID = CLIENT_ID.toUpperCase();
-
-const connectButton = () => screen.findByRole("button", { name: "Connect" });
-const spinButton = () => screen.findByRole("button", { name: "Spin" });
-
-const leave = async () => {
-  const { user, close, left } = launch("/");
-  await submit(user, CLIENT_ID);
-  await user.click(await connectButton());
-  const url = await left();
-  close();
-  return url;
-};
-
-const signIn = async () => {
-  const trakt = fakeTrakt();
-  const { close } = launch(trakt.approve(await leave()));
-  await spinButton();
-  close();
-  return trakt;
-};
 
 const outliveAccess = () => vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60 * 1000);
 
@@ -216,7 +197,7 @@ test("two open tabs renew access once", async () => {
   launch("/");
   launch("/");
 
-  await waitFor(() => expect(screen.getAllByRole("button", { name: "Spin" })).toHaveLength(2));
+  await waitFor(() => expect(screen.getAllByRole("button", { name: /^Spin/ })).toHaveLength(2));
   expect(trakt.renewals()).toBe(1);
 });
 

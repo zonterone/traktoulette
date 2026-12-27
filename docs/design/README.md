@@ -36,4 +36,6 @@ The spec is issue #1. Where the two differ, the design wins:
 - The upper year is the current year. The mockups have 2026 typed in.
 - Fonts are bundled with the app. The mockups load them from Google Fonts, which would fail offline.
 - Signing out while some choices have not reached Trakt asks for confirmation first. The mockups warn only when the client ID changes.
+- When Trakt access has ended and some choices have not reached Trakt, changing the client ID warns only that they will be lost. The mockup has a warning only for a signed-in owner.
+- On an empty watchlist Start still shows the last pick, so that a movie just watched can be rated. The mockup hides it.
 - In the installed app the top space is only the device safe area, with no 47 px minimum: the status bar already sits above the app there. The mockups count 47 px from the edge of the screen.

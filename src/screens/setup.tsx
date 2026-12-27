@@ -1,31 +1,48 @@
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
-import { type SubmitEvent, useRef, useState } from "react";
+import { type SubmitEvent, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { match } from "ts-pattern";
 import { REDIRECT_URI } from "../trakt";
 import { BackButton } from "../ui/back-button";
 import { CopyValue } from "../ui/copy-value";
 import { SpinButton } from "../ui/spin-button";
 import { TextField } from "../ui/text-field";
+import { TextLink } from "../ui/text-link";
+import { useSignOut } from "../use-sign-out";
 
 const CLIENT_ID = /^[0-9A-Za-z_-]{16,}$/;
 
+const scrollToEnd = (box: HTMLElement | null) => {
+  if (box !== null) box.scrollTop = box.scrollHeight;
+};
+
 export const Setup = () => {
-  const { device, trakt } = useRouteContext({ from: "__root__" });
+  const { device, trakt, recorder } = useRouteContext({ from: "__root__" });
   const navigate = useNavigate();
-  // Read once: a live value would flip the header and Save while the saved ID leads to Start.
+  const signOut = useSignOut();
+  // Read once: live values would flip the header and Save while the saved ID leads to Start.
   const [stored] = useState(() => device.getState().clientId);
+  const [isSignedIn] = useState(() => trakt.access.getState().session !== null);
+  const [hasUnsent] = useState(() => recorder.unsent.getState().choices.length > 0);
   const [value, setValue] = useState(stored === null ? "" : stored);
   const [rejected, setRejected] = useState(false);
   const steps = useRef<HTMLDivElement>(null);
   const clientId = value.trim();
+  const isChanged = clientId !== "" && clientId !== stored && !rejected;
+  const signsOut = isSignedIn && isChanged;
+
+  const reveal = () => scrollToEnd(steps.current);
+
+  useLayoutEffect(() => {
+    if (stored !== null) scrollToEnd(steps.current);
+  }, [stored]);
 
   const edit = (next: string) => {
-    setValue(next);
-    setRejected(false);
-  };
-
-  const reveal = () => {
-    if (steps.current !== null) steps.current.scrollTop = steps.current.scrollHeight;
+    flushSync(() => {
+      setValue(next);
+      setRejected(false);
+    });
+    reveal();
   };
 
   const save = (event: SubmitEvent) => {
@@ -36,7 +53,7 @@ export const Setup = () => {
       return;
     }
     device.getState().saveClientId(clientId);
-    trakt.forget();
+    signOut();
     void navigate({ to: "/" });
   };
 
@@ -62,14 +79,7 @@ export const Setup = () => {
               <h2 className="text-lead leading-[1.3] font-semibold">1. Create the app</h2>
               <p className="text-read leading-[1.45]">Trakt asks for a verified GitHub account.</p>
             </div>
-            <a
-              href="https://developer.trakt.tv/apps"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-block-11 items-center text-ui font-semibold text-signal underline underline-offset-4"
-            >
-              Create an app on Trakt
-            </a>
+            <TextLink label="Create an app on Trakt" href="https://developer.trakt.tv/apps" />
           </section>
           <section className="flex flex-col gap-2">
             <h2 className="text-lead leading-[1.3] font-semibold">2. Copy these into it</h2>
@@ -84,6 +94,16 @@ export const Setup = () => {
               label="Client ID"
               value={value}
               note="Trakt shows it after you create the app."
+              warning={
+                match({ isChanged, isSignedIn, hasUnsent })
+                  .with(
+                    { isChanged: true, isSignedIn: true },
+                    () => "Saving a new ID signs you out. Ratings not sent yet will be lost.",
+                  )
+                  .with({ isChanged: true, hasUnsent: true }, () => "Ratings not sent yet will be lost.")
+                  .with({ isChanged: false }, { isSignedIn: false, hasUnsent: false }, () => null)
+                  .exhaustive()
+              }
               error={
                 rejected ? "This is not a client ID. Copy it again from your Trakt app." : null
               }
@@ -92,8 +112,12 @@ export const Setup = () => {
           </section>
         </div>
       </div>
-      <SpinButton type="submit" disabled={clientId === "" || clientId === stored || rejected}>
-        Save
+      <SpinButton
+        type="submit"
+        kind={signsOut ? "long" : "spin"}
+        disabled={clientId === "" || clientId === stored || rejected}
+      >
+        {signsOut ? "Save and sign out" : "Save"}
       </SpinButton>
     </form>
   );

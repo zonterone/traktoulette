@@ -8,5 +8,5 @@ export const field = () => screen.findByRole("textbox", { name: "Client ID" });
 export const submit = async (user: UserEvent, clientId: string) => {
   await user.clear(await field());
   await user.paste(clientId);
-  await user.click(screen.getByRole("button", { name: "Save" }));
+  await user.click(screen.getByRole("button", { name: /^Save/ }));
 };
