@@ -36,6 +36,8 @@ export const entry = (id: number, movie: Record<string, unknown> = {}) => ({
   },
 });
 
+type Imdb = { rating: number | null; votes: number | null; link: string | null } | null;
+
 export const fakeTrakt = () => {
   const requests = new Map<string, URLSearchParams>();
   const spent = new Set<string>();
@@ -50,6 +52,10 @@ export const fakeTrakt = () => {
   let watchlistReads = 0;
   let endsAfterPage = false;
   let failures = 0;
+  let imdb: Imdb = { rating: 7, votes: 49905, link: "https://www.imdb.com/title/tt1" };
+  let ratingsGate = Promise.resolve();
+  let ratingsFail = false;
+  const ratingsReads: number[] = [];
 
   const isSignedIn = (request: Request) =>
     session !== null &&
@@ -140,6 +146,16 @@ export const fakeTrakt = () => {
       if (endsAfterPage) session = null;
       return page(new URL(request.url).searchParams);
     }),
+    http.get<{ id: string }>("https://api.trakt.tv/movies/:id/ratings", async ({ request, params }) => {
+      ratingsReads.push(Number(params.id));
+      const answer = imdb;
+      await ratingsGate;
+      if (!isSignedIn(request)) return new HttpResponse(null, { status: refusal });
+      if (ratingsFail) return new HttpResponse(null, { status: 500 });
+      const trakt = { rating: 7.2, votes: 1200, distribution: {} };
+      if (new URL(request.url).searchParams.get("extended") !== "all") return HttpResponse.json(trakt);
+      return HttpResponse.json({ trakt, imdb: answer, tmdb: null, metascore: null, rotten_tomatoes: null });
+    }),
   );
 
   const answer = (url: URL, params: Record<string, string>) => {
@@ -180,6 +196,20 @@ export const fakeTrakt = () => {
         release = resolve;
       });
       return () => release();
+    },
+    rateOnImdb: (rating: Imdb) => {
+      imdb = rating;
+    },
+    ratingsReads: () => ratingsReads,
+    holdRatings: () => {
+      let release = () => {};
+      ratingsGate = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => release();
+    },
+    failRatings: () => {
+      ratingsFail = true;
     },
     endSession: () => {
       session = null;

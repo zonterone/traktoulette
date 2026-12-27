@@ -8,6 +8,8 @@ import { BackButton } from "../ui/back-button";
 import { SpinButton } from "../ui/spin-button";
 import { TextLink } from "../ui/text-link";
 import { useSpin } from "../use-spin";
+import { Poster } from "./poster";
+import { Ratings } from "./ratings";
 
 const facts = ({ year, runtimeMinutes, genres }: Movie) =>
   [year, runtimeMinutes === null ? null : duration(runtimeMinutes), ...genres.map(genreName)]
@@ -37,22 +39,17 @@ export const MovieCard = () => {
         ref={details}
         className="relative flex min-block-0 flex-1 flex-col overflow-x-clip overflow-y-auto overscroll-contain [scrollbar-width:none]"
       >
-        <div className="absolute inset-x-0 inset-bs-0 aspect-2/3 min-block-[calc(100%-190px)] overflow-clip bg-panel">
-          {movie.poster !== null && (
-            <img key={movie.poster} src={movie.poster} alt="Movie poster" className="block-full inline-full object-cover" />
-          )}
-        </div>
+        <Poster key={movie.id} src={movie.poster} />
         <div className="flex-[1_0_min(220px,26dvh)]" />
         <div className="relative flex-none bg-shade px-5 pbs-15 pbe-3">
           <h1 aria-live="polite" className="flex min-block-11 items-end font-display text-title leading-[0.92] uppercase">
             {movie.title}
           </h1>
           {summary !== "" && <p className="mbs-2 text-ui leading-[1.4] font-medium">{summary}</p>}
-          {movie.ratingPercent !== null && (
-            <p className="mbs-0.5 text-ui leading-[1.4] font-semibold">{`Trakt ${movie.ratingPercent}%`}</p>
-          )}
+          <Ratings movie={movie} />
           {movie.overview !== null && <p className="mbs-2 text-read leading-[1.45]">{movie.overview}</p>}
           <div className="mbs-0.5 flex gap-7">
+            {movie.trailer !== null && <TextLink label="Watch trailer" href={movie.trailer} />}
             <TextLink label="Open on Trakt" href={traktPage(movie)} />
           </div>
         </div>
