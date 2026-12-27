@@ -6,6 +6,7 @@ import { server } from "./server";
 
 beforeAll(() => {
   window.scrollTo = () => {};
+  Element.prototype.scrollIntoView = () => {};
   Object.defineProperty(navigator, "locks", { value: locks });
   server.listen({ onUnhandledFrame: "error" });
 });
