@@ -14,7 +14,12 @@ export const LastPick = () => {
       className="flex block-21 inline-full flex-none items-center gap-3 border-bs-2 border-panel bg-ground px-5 text-start"
     >
       {movie.poster !== null && (
-        <img src={movie.poster} alt="" className="block-15 inline-10 flex-none bg-panel object-cover" />
+        <img
+          crossOrigin="anonymous"
+          src={movie.poster}
+          alt=""
+          className="block-15 inline-10 flex-none bg-panel object-cover"
+        />
       )}
       <span className="flex-1 leading-[1.3]">
         <span className="block text-caption text-muted">Last pick</span>{" "}

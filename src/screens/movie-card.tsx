@@ -39,7 +39,13 @@ export const MovieCard = () => {
       >
         <div className="absolute inset-x-0 inset-bs-0 aspect-2/3 min-block-[calc(100%-190px)] overflow-clip bg-panel">
           {movie.poster !== null && (
-            <img key={movie.poster} src={movie.poster} alt="Movie poster" className="block-full inline-full object-cover" />
+            <img
+              key={movie.poster}
+              crossOrigin="anonymous"
+              src={movie.poster}
+              alt="Movie poster"
+              className="block-full inline-full object-cover"
+            />
           )}
         </div>
         <div className="flex-[1_0_min(220px,26dvh)]" />

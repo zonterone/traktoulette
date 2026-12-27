@@ -18,7 +18,7 @@ import { parseEntry } from "./trakt-movie";
 const AUTH = "https://auth.trakt.tv/oauth";
 const API = "https://api.trakt.tv";
 const ATTEMPT = "traktoulette-sign-in";
-const SESSION = "traktoulette-session";
+export const SESSION = "traktoulette-session";
 const PAGE_LIMIT = 250;
 
 export const REDIRECT_URI = `${window.location.origin}/callback`;
