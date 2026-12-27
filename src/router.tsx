@@ -37,7 +37,14 @@ const callback = createRoute({
   },
 });
 
-const movie = createRoute({ getParentRoute: () => root, path: "/movie", component: MovieCard });
+const movie = createRoute({
+  getParentRoute: () => root,
+  path: "/movie",
+  beforeLoad: ({ context }) => {
+    if (context.device.getState().lastPick === null) throw redirect({ to: "/" });
+  },
+  component: MovieCard,
+});
 const settings = createRoute({
   getParentRoute: () => root,
   path: "/settings",

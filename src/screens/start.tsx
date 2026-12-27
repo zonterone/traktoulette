@@ -2,12 +2,12 @@ import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { match, P } from "ts-pattern";
 import { useStore } from "zustand";
-import { pool } from "../picker";
-import { today } from "../today";
 import { IconButton } from "../ui/icon-button";
+import { LastPick } from "../ui/last-pick";
 import { Message } from "../ui/message";
 import { SpinButton } from "../ui/spin-button";
 import { TextAction } from "../ui/text-action";
+import { useSpin } from "../use-spin";
 import { useWatchlist } from "../use-watchlist";
 
 const phrase = [
@@ -19,16 +19,33 @@ const phrase = [
 ];
 
 const Ready = () => {
-  const { data, isFetching, isError, refetch } = useWatchlist();
-  const size = data === undefined ? 0 : pool(data, today()).length;
+  const navigate = useNavigate();
+  const { isFetching, isError, refetch } = useWatchlist();
+  const { size, spin } = useSpin();
+
+  const open = () => {
+    spin();
+    void navigate({ to: "/movie" });
+  };
 
   return match({ size, isFetching, isError })
     .with({ size: P.number.positive() }, () => (
-      // TODO(#6): spin
-      <SpinButton disabled>{`Spin (${size})`}</SpinButton>
+      <>
+        <LastPick />
+        <SpinButton onClick={open}>{`Spin (${size})`}</SpinButton>
+      </>
     ))
-    .with({ isFetching: true }, () => <SpinButton disabled>Loading</SpinButton>)
-    .with({ isError: true }, () => <NoConnection onRetry={() => void refetch()} />)
+    .with({ isFetching: true }, () => (
+      <>
+        <LastPick />
+        <SpinButton disabled>Loading</SpinButton>
+      </>
+    ))
+    .with({ isError: true }, () => (
+      <NoConnection onRetry={() => void refetch()}>
+        <LastPick />
+      </NoConnection>
+    ))
     .with({ isError: false }, () => (
       <>
         <Message title="Your watchlist is empty" text="Add movies to it on Trakt." />
@@ -38,9 +55,10 @@ const Ready = () => {
     .exhaustive();
 };
 
-const NoConnection = ({ onRetry }: { onRetry: () => void }) => (
+const NoConnection = ({ onRetry, children }: { onRetry: () => void; children?: ReactNode }) => (
   <>
     <Message title="Can’t load your watchlist" text="Check your connection." />
+    {children}
     <SpinButton onClick={onRetry}>Try again</SpinButton>
   </>
 );
