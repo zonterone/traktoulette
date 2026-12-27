@@ -1,17 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
-import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { launch } from "./test/launch";
-
-const CLIENT_ID = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-
-const field = () => screen.findByRole("textbox", { name: "Client ID" });
-
-const submit = async (user: UserEvent, clientId: string) => {
-  await user.click(await field());
-  await user.paste(clientId);
-  await user.click(screen.getByRole("button", { name: "Save" }));
-};
+import { CLIENT_ID, field, submit } from "./test/owner";
 
 const start = () => screen.findByRole("button", { name: "Connect" });
 

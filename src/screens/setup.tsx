@@ -1,6 +1,7 @@
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { type SubmitEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { REDIRECT_URI } from "../trakt";
 import { BackButton } from "../ui/back-button";
 import { CopyValue } from "../ui/copy-value";
 import { SpinButton } from "../ui/spin-button";
@@ -9,7 +10,7 @@ import { TextField } from "../ui/text-field";
 const CLIENT_ID = /^[0-9A-Za-z_-]{16,}$/;
 
 export const Setup = () => {
-  const { device } = useRouteContext({ from: "__root__" });
+  const { device, trakt } = useRouteContext({ from: "__root__" });
   const navigate = useNavigate();
   // Read once: a live value would flip the header and Save while the saved ID leads to Start.
   const [stored] = useState(() => device.getState().clientId);
@@ -35,6 +36,7 @@ export const Setup = () => {
       return;
     }
     device.getState().saveClientId(clientId);
+    trakt.forget();
     void navigate({ to: "/" });
   };
 
@@ -72,7 +74,7 @@ export const Setup = () => {
           <section className="flex flex-col gap-2">
             <h2 className="text-lead leading-[1.3] font-semibold">2. Copy these into it</h2>
             <div>
-              <CopyValue label="Redirect URI" value={`${window.location.origin}/callback`} />
+              <CopyValue label="Redirect URI" value={REDIRECT_URI} />
               <CopyValue label="Allowed origin" value={window.location.origin} />
             </div>
           </section>

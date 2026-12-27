@@ -10,9 +10,12 @@ import { MovieCard } from "./screens/movie-card";
 import { Settings } from "./screens/settings";
 import { Setup } from "./screens/setup";
 import { Start } from "./screens/start";
+import type { Trakt } from "./trakt";
 import { Shell } from "./ui/shell";
 
-const root = createRootRouteWithContext<{ device: DeviceStore }>()({
+type Context = { device: DeviceStore; trakt: Trakt };
+
+const root = createRootRouteWithContext<Context>()({
   beforeLoad: ({ context, location }) => {
     if (context.device.getState().clientId === null && location.pathname !== "/setup") {
       throw redirect({ to: "/setup" });
@@ -23,6 +26,16 @@ const root = createRootRouteWithContext<{ device: DeviceStore }>()({
 
 const start = createRoute({ getParentRoute: () => root, path: "/", component: Start });
 const setup = createRoute({ getParentRoute: () => root, path: "/setup", component: Setup });
+
+const callback = createRoute({
+  getParentRoute: () => root,
+  path: "/callback",
+  beforeLoad: ({ context }) => {
+    // Not the router's search: it turns a code that looks like a number into one.
+    context.trakt.finish(new URLSearchParams(window.location.search));
+    throw redirect({ to: "/" });
+  },
+});
 
 const movie = createRoute({ getParentRoute: () => root, path: "/movie", component: MovieCard });
 const settings = createRoute({
@@ -38,10 +51,10 @@ const unknown = createRoute({
   },
 });
 
-const routeTree = root.addChildren([start, setup, movie, settings, unknown]);
+const routeTree = root.addChildren([start, setup, callback, movie, settings, unknown]);
 
-export const createAppRouter = (device: DeviceStore, history: RouterHistory) =>
-  createRouter({ routeTree, context: { device }, history });
+export const createAppRouter = (context: Context, history: RouterHistory) =>
+  createRouter({ routeTree, context, history });
 
 declare module "@tanstack/react-router" {
   interface Register {

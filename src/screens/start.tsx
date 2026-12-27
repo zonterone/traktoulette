@@ -1,7 +1,12 @@
-import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate, useRouteContext } from "@tanstack/react-router";
+import { type ReactNode, useEffect } from "react";
+import { match, P } from "ts-pattern";
+import { useStore } from "zustand";
 import { IconButton } from "../ui/icon-button";
 import { Message } from "../ui/message";
 import { SpinButton } from "../ui/spin-button";
+import { TextAction } from "../ui/text-action";
 
 const phrase = [
   { before: "Tonight", value: "any genre" },
@@ -10,6 +15,81 @@ const phrase = [
   { before: "of", value: "any length" },
   { before: "rated", value: "anything" },
 ];
+
+const Ready = () => {
+  const { trakt } = useRouteContext({ from: "__root__" });
+  // TODO(#5): load the watchlist and show the pool size
+  const { status, isFetching, refetch } = useQuery({
+    queryKey: ["activities"],
+    queryFn: () =>
+      trakt.activities().match(
+        (activities) => activities,
+        (failure) => Promise.reject(new Error(failure)),
+      ),
+    networkMode: "always",
+    retry: false,
+  });
+
+  return match({ status, isFetching })
+    .with({ status: "success" }, () => <SpinButton disabled>Spin</SpinButton>)
+    .with({ isFetching: true }, () => <SpinButton disabled>Loading</SpinButton>)
+    .with({ isFetching: false }, () => <NoConnection onRetry={() => void refetch()} />)
+    .exhaustive();
+};
+
+const NoConnection = ({ onRetry }: { onRetry: () => void }) => (
+  <>
+    <Message title="Can’t load your watchlist" text="Check your connection." />
+    <SpinButton onClick={onRetry}>Try again</SpinButton>
+  </>
+);
+
+const Connect = ({ message }: { message: ReactNode }) => {
+  const { device, trakt } = useRouteContext({ from: "__root__" });
+  const clientId = useStore(device, (state) => state.clientId);
+
+  return (
+    <>
+      {message}
+      <SpinButton onClick={() => clientId !== null && trakt.connect(clientId)}>Connect</SpinButton>
+    </>
+  );
+};
+
+const Connection = () => {
+  const { trakt } = useRouteContext({ from: "__root__" });
+  const navigate = useNavigate();
+  const { session } = useStore(trakt.access);
+  const signIn = useStore(trakt.signIn);
+
+  useEffect(() => {
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) trakt.resume();
+    };
+    window.addEventListener("pageshow", resume);
+    return () => window.removeEventListener("pageshow", resume);
+  }, [trakt]);
+
+  if (session !== null) return <Ready />;
+  return match(signIn)
+    .with({ status: "idle" }, () => (
+      <Connect message={<Message title="Connect your Trakt account" text="Movies come from your watchlist." />} />
+    ))
+    .with({ status: "connecting" }, () => <SpinButton disabled>Loading</SpinButton>)
+    .with({ status: "refused" }, () => (
+      <Connect
+        message={
+          <Message
+            title="Trakt didn’t connect"
+            text="Connect again."
+            action={<TextAction label="Check client ID" onClick={() => void navigate({ to: "/setup" })} />}
+          />
+        }
+      />
+    ))
+    .with({ status: "offline", retry: P.select() }, (retry) => <NoConnection onRetry={retry} />)
+    .exhaustive();
+};
 
 export const Start = () => {
   const navigate = useNavigate();
@@ -39,9 +119,7 @@ export const Start = () => {
           ))}
         </p>
       </div>
-      <Message title="Connect your Trakt account" text="Movies come from your watchlist." />
-      {/* TODO(#4): start the Trakt sign-in on press */}
-      <SpinButton>Connect</SpinButton>
+      <Connection />
     </>
   );
 };
