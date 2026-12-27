@@ -1,74 +1,66 @@
 import { createStore } from "zustand";
 import type { Choice } from "./choice";
 import type { DeviceStore } from "./device";
+import { keepSending } from "./sender";
 import type { Trakt } from "./trakt";
+import { createUnsent } from "./unsent";
 
 export const UNDO_SECONDS = 5;
 
+// A tab may see an Undo made in another one a moment late.
+const TAKEOVER_MS = 1000;
+
 type Recording = {
-  undoable: { choice: Choice; secondsLeft: number } | null;
-  unconfirmed: Choice[];
+  undoable: { id: string; choice: Choice; endsAtMs: number; secondsLeft: number } | null;
   confirmedAtMs: Partial<Record<number, number>>;
 };
 
-const NOTHING: Recording = { undoable: null, unconfirmed: [], confirmedAtMs: {} };
+const NOTHING: Recording = { undoable: null, confirmedAtMs: {} };
 
 type Options = { device: DeviceStore; trakt: Trakt };
 
 export const createWatchRecorder = ({ device, trakt }: Options) => {
   const recording = createStore<Recording>()(() => NOTHING);
+  const unsent = createUnsent();
   let countdown: number | undefined;
-  let queue = Promise.resolve();
-
-  // Signing out forgets choices whose writes are still queued: they must not reach the next account.
-  const isForgotten = (choice: Choice) => !recording.getState().unconfirmed.includes(choice);
 
   const confirm = (choice: Choice) => {
-    if (isForgotten(choice)) return;
     device.getState().confirmChoice(choice);
-    recording.setState(({ unconfirmed, confirmedAtMs }) => ({
-      unconfirmed: unconfirmed.filter((other) => other !== choice),
-      confirmedAtMs:
-        choice.watchedAt === null ? confirmedAtMs : { ...confirmedAtMs, [choice.movieId]: Date.now() },
+    if (choice.watchedAt === null) return;
+    recording.setState(({ confirmedAtMs }) => ({
+      confirmedAtMs: { ...confirmedAtMs, [choice.movieId]: Date.now() },
     }));
   };
 
-  const steps = ({ movieId, watchedAt, score }: Choice) => [
-    ...(watchedAt === null ? [] : [() => trakt.addToHistory(movieId, watchedAt)]),
-    ...(score === null ? [] : [() => trakt.rate(movieId, score)]),
-    ...(watchedAt === null ? [] : [() => trakt.removeFromWatchlist(movieId)]),
-  ];
-
-  const send = async (choice: Choice) => {
-    for (const step of steps(choice)) {
-      if (isForgotten(choice)) return;
-      const result = await step();
-      if (result.isErr()) {
-        // TODO(#13): say so on the card and send again what Trakt has not confirmed
-        console.error(result.error);
-        return;
-      }
-    }
-    confirm(choice);
+  const run = () => {
+    const stop = keepSending({ unsent, trakt, confirm });
+    return () => {
+      window.clearInterval(countdown);
+      stop();
+    };
   };
 
   const sendNow = () => {
     window.clearInterval(countdown);
     const { undoable } = recording.getState();
     if (undoable === null) return;
-    const { choice } = undoable;
-    recording.setState(({ unconfirmed }) => ({ undoable: null, unconfirmed: [...unconfirmed, choice] }));
-    queue = queue.then(() => send(choice));
+    recording.setState({ undoable: null });
+    unsent.change((choices) =>
+      choices.map((choice) =>
+        choice.id === undoable.id || choice.failures > 0 ? { ...choice, notBeforeMs: 0 } : choice,
+      ),
+    );
   };
 
   const tick = () => {
     const { undoable } = recording.getState();
     if (undoable === null) return;
-    if (undoable.secondsLeft === 1) {
+    const secondsLeft = Math.round((undoable.endsAtMs - Date.now()) / 1000);
+    if (secondsLeft <= 0) {
       sendNow();
       return;
     }
-    recording.setState({ undoable: { ...undoable, secondsLeft: undoable.secondsLeft - 1 } });
+    recording.setState({ undoable: { ...undoable, secondsLeft } });
   };
 
   const together = (earlier: Choice, later: Choice) => ({
@@ -77,33 +69,52 @@ export const createWatchRecorder = ({ device, trakt }: Options) => {
     score: later.score ?? earlier.score,
   });
 
-  const start = (choice: Choice) => {
+  const start = (id: string, choice: Choice) => {
     window.clearInterval(countdown);
-    recording.setState({ undoable: { choice, secondsLeft: UNDO_SECONDS } });
+    const endsAtMs = Date.now() + UNDO_SECONDS * 1000;
+    unsent.change((choices) => [
+      ...choices.filter((other) => other.id !== id),
+      { ...choice, id, confirmed: [], isPlayTried: false, failures: 0, notBeforeMs: endsAtMs + TAKEOVER_MS },
+    ]);
+    recording.setState({ undoable: { id, choice, endsAtMs, secondsLeft: UNDO_SECONDS } });
     countdown = window.setInterval(tick, 1000);
   };
 
   const record = (choice: Choice) => {
     const { undoable } = recording.getState();
-    if (undoable?.choice.movieId === choice.movieId) {
-      start(together(undoable.choice, choice));
+    if (undoable?.choice.movieId === choice.movieId && Date.now() < undoable.endsAtMs) {
+      start(undoable.id, together(undoable.choice, choice));
       return;
     }
     sendNow();
-    start(choice);
+    start(crypto.randomUUID(), choice);
   };
 
   const undo = () => {
+    const { undoable } = recording.getState();
+    if (undoable === null) return;
+    // The timer of a tab in the background runs late, and another tab may have sent the choice by now.
+    if (Date.now() >= undoable.endsAtMs) {
+      sendNow();
+      return;
+    }
     window.clearInterval(countdown);
     recording.setState({ undoable: null });
+    unsent.change((choices) => choices.filter(({ id }) => id !== undoable.id));
   };
+
+  const retry = () =>
+    unsent.change((choices) =>
+      choices.map((choice) => (choice.failures > 0 ? { ...choice, failures: 0, notBeforeMs: 0 } : choice)),
+    );
 
   const forget = () => {
     window.clearInterval(countdown);
     recording.setState(NOTHING);
+    unsent.change(() => []);
   };
 
-  return { recording, record, undo, sendNow, forget };
+  return { recording, unsent: unsent.store, run, record, undo, sendNow, retry, forget };
 };
 
 export type WatchRecorder = ReturnType<typeof createWatchRecorder>;

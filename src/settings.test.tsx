@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { launch } from "./test/launch";
@@ -260,6 +260,7 @@ test("a watch still waiting to be sent at Sign out never reaches the next sign-i
   await back(app.user);
   await openSettings(app.user);
   await app.user.click(button("Sign out"));
+  await app.user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sign out" }));
   await signInFromAnotherTab(trakt, app);
 
   release();

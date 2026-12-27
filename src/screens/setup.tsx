@@ -1,6 +1,7 @@
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { type SubmitEvent, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { match } from "ts-pattern";
 import { REDIRECT_URI } from "../trakt";
 import { BackButton } from "../ui/back-button";
 import { CopyValue } from "../ui/copy-value";
@@ -15,17 +16,19 @@ const scrollToEnd = (box: HTMLElement | null) => {
 };
 
 export const Setup = () => {
-  const { device, trakt } = useRouteContext({ from: "__root__" });
+  const { device, trakt, recorder } = useRouteContext({ from: "__root__" });
   const navigate = useNavigate();
   const signOut = useSignOut();
   // Read once: live values would flip the header and Save while the saved ID leads to Start.
   const [stored] = useState(() => device.getState().clientId);
   const [isSignedIn] = useState(() => trakt.access.getState().session !== null);
+  const [hasUnsent] = useState(() => recorder.unsent.getState().choices.length > 0);
   const [value, setValue] = useState(stored === null ? "" : stored);
   const [rejected, setRejected] = useState(false);
   const steps = useRef<HTMLDivElement>(null);
   const clientId = value.trim();
-  const signsOut = isSignedIn && clientId !== "" && clientId !== stored && !rejected;
+  const isChanged = clientId !== "" && clientId !== stored && !rejected;
+  const signsOut = isSignedIn && isChanged;
 
   const reveal = () => scrollToEnd(steps.current);
 
@@ -98,7 +101,13 @@ export const Setup = () => {
               value={value}
               note="Trakt shows it after you create the app."
               warning={
-                signsOut ? "Saving a new ID signs you out. Ratings not sent yet will be lost." : null
+                match({ isChanged, isSignedIn, hasUnsent })
+                  .with(
+                    { isChanged: true, isSignedIn: true },
+                    () => "Saving a new ID signs you out. Ratings not sent yet will be lost.",
+                  )
+                  .with({ isChanged: true, hasUnsent: true }, () => "Ratings not sent yet will be lost.")
+                  .otherwise(() => null)
               }
               error={
                 rejected ? "This is not a client ID. Copy it again from your Trakt app." : null

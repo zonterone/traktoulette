@@ -13,7 +13,7 @@ export const launch = (path: string) => {
     new Proxy({}, { get: (_, key) => (key === "assign" ? assign : Reflect.get(location, key, location)) }),
   );
   const history = createBrowserHistory();
-  const { unmount } = render(createApp(history));
+  const { unmount, container } = render(createApp(history));
   const close = () => {
     unmount();
     history.destroy();
@@ -25,5 +25,5 @@ export const launch = (path: string) => {
       if (url === undefined) throw new Error("the app has not opened another site");
       return new URL(url);
     });
-  return { user: userEvent.setup(), close, left };
+  return { user: userEvent.setup(), container, close, left };
 };
