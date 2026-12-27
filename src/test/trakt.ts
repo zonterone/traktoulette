@@ -15,11 +15,15 @@ const refuse = (description: string) =>
 const MAX_LIMIT = 250;
 const WRITE_GAP_MS = 1000;
 
-type Write = "history" | "watchlist/remove";
+type Write = "history" | "ratings" | "watchlist/remove";
 
 const hasMovieId = isMatching({ movie: { ids: { trakt: P.number } } });
 const isMovieBody = isMatching({ movies: [{ ids: { trakt: P.number } }] });
 const isPlayBody = isMatching({ movies: [{ ids: { trakt: P.number }, watched_at: P.string.regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/) }] });
+
+const isRatingBody = isMatching({
+  movies: [{ ids: { trakt: P.number }, rating: P.number.int().between(1, 10) }],
+});
 
 export const USERNAME = "paper-owner";
 
@@ -127,6 +131,19 @@ export const fakeTrakt = () => {
     );
   };
 
+  const rate = (body: unknown) => {
+    if (!isRatingBody(body)) return new HttpResponse("not a rating", { status: 422 });
+    const [{ ids }] = body.movies;
+    const isKnown = !unknownMovies.has(ids.trakt);
+    return HttpResponse.json(
+      {
+        added: { movies: isKnown ? 1 : 0, shows: 0, seasons: 0, episodes: 0 },
+        not_found: { movies: isKnown ? [] : body.movies, shows: [], seasons: [], episodes: [] },
+      },
+      { status: 201 },
+    );
+  };
+
   const unlist = (body: unknown) => {
     if (!isMovieBody(body)) return new HttpResponse("not a movie", { status: 422 });
     const [{ ids }] = body.movies;
@@ -219,6 +236,7 @@ export const fakeTrakt = () => {
       return HttpResponse.json({ trakt, imdb: answer, tmdb: null, metascore: null, rotten_tomatoes: null });
     }),
     http.post("https://api.trakt.tv/sync/history", ({ request }) => write(request, "history", recordPlay)),
+    http.post("https://api.trakt.tv/sync/ratings", ({ request }) => write(request, "ratings", rate)),
     http.post("https://api.trakt.tv/sync/watchlist/remove", ({ request }) =>
       write(request, "watchlist/remove", unlist),
     ),

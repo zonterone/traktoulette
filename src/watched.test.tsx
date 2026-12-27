@@ -1,27 +1,14 @@
 import { act, screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { card, openCard, pass, SECOND } from "./test/card";
 import { launch } from "./test/launch";
-import { signIn, spinButton } from "./test/sign-in";
 import { comeBackAfter } from "./test/visibility";
 import { entry, type FakeTrakt } from "./test/trakt";
 
-const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
-const card = () => screen.findByRole("heading", { level: 1, name: /^Movie/ });
 const watched = () => screen.getByRole("button", { name: "Watched" });
-const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-
-const openCard = async (entries = [entry(1)]) => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  const trakt = await signIn();
-  trakt.fillWatchlist(entries);
-  const app = launch("/");
-  await app.user.click(await spinButton());
-  await card();
-  return { trakt, ...app };
-};
 
 test("Now is sent as the moment of the choice after 5 seconds, then the movie is taken off the watchlist", async () => {
   const { trakt, user } = await openCard();

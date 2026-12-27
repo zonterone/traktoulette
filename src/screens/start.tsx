@@ -63,6 +63,7 @@ const Ready = ({ isEditing }: { isEditing: boolean }) => {
     .with({ isError: false }, () => (
       <>
         {!isEditing && <Message title="Your watchlist is empty" text="Add movies to it on Trakt." />}
+        {lastPick}
         <SpinButton onClick={() => void refetch()}>Try again</SpinButton>
       </>
     ))
