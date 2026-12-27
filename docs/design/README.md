@@ -36,3 +36,4 @@ The spec is issue #1. Where the two differ, the design wins:
 - The upper year is the current year. The mockups have 2026 typed in.
 - Fonts are bundled with the app. The mockups load them from Google Fonts, which would fail offline.
 - Signing out while some choices have not reached Trakt asks for confirmation first. The mockups warn only when the client ID changes.
+- In the installed app the top space is at least 10 px, not 47 px: the status bar already sits above the app there. The mockups count 47 px from the edge of the screen.

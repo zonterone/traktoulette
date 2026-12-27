@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-ground: #282a36;
+  --color-panel: #44475a;
+  --color-fore: #f8f8f2;
+  --color-muted: #c6c7cd;
+  --color-action: #bd93f9;
+  --color-signal: #ff79c6;
+
+  --font-*: initial;
+  --font-display: "League Gothic", Impact, sans-serif;
+  --font-body: Barlow, "Arial Narrow", sans-serif;
+
+  --text-*: initial;
+  --text-spin: 84px;
+  --text-phrase: 62px;
+  --text-title: 48px;
+  --text-heading: 40px;
+  --text-lead: 19px;
+  --text-ui: 17px;
+  --text-read: 16px;
+  --text-caption: 15px;
+}
+
+@utility text-filters {
+  font-size: var(--text-phrase);
+
+  @media (max-width: 374px), (max-height: 780px) {
+    font-size: var(--text-title);
+  }
+
+  @media (max-height: 680px) {
+    font-size: var(--text-heading);
+  }
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    min-width: 0;
+  }
+
+  :root {
+    color-scheme: dark;
+    interpolate-size: allow-keywords;
+    scrollbar-gutter: stable;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--color-ground);
+    color: var(--color-fore);
+    font-family: var(--font-body);
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  input:focus-visible {
+    outline: 3px solid var(--color-signal);
+    outline-offset: -3px;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 3px solid var(--color-signal);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 6px var(--color-ground);
+  }
+
+  a:active,
+  button:active:not(:disabled):not([aria-disabled="true"]) {
+    opacity: 0.75;
+  }
+}
