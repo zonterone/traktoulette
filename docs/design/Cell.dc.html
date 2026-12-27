@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Component: Cell</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<button type="button" disabled="{{off}}" aria-pressed="{{pressed}}" aria-disabled="{{locked}}" onClick="{{press}}" style="display: block; width: 100%; height: {{height}}; padding: 0 {{pad}}; border: {{edge}}; border-radius: 0; background: {{bg}}; color: {{fg}}; font-family: {{family}}; font-size: {{size}}; font-weight: {{weight}}; line-height: 1; text-transform: {{caps}}; white-space: nowrap; cursor: {{cursor}}; opacity: {{fade}}; outline: {{ring}}; outline-offset: -3px; box-shadow: {{inner}};"><sc-if value="{{done}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="3" style="margin-right: 7px; vertical-align: -2px"><path d="M1.5 8.5l4.5 4.5L14.5 3"></path></svg></sc-if>{{label}}</button>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["option","action","score"],"default":"option"},"on":{"editor":"boolean","default":false},"off":{"editor":"boolean","default":false},"wait":{"editor":"boolean","default":false},"done":{"editor":"boolean","default":false},"$preview":{"width":130,"height":48}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, on = !!p.on || !!p.done, off = !!p.off, score = p.kind === 'score'; const demo = this.props.demo, foc = demo === 'focus';
+    return { pad: p.kind === 'action' || p.push ? '8px' : '12px', caps: score ? 'uppercase' : 'none', done: !!p.done, locked: p.locked ? true : undefined, cursor: p.locked ? 'default' : 'pointer', pressed: p.push ? undefined : on || !!p.wait, edge: p.wait ? '2px dashed var(--color-signal)' : '0', label: p.label ?? 'Drama', on, off, press: p.onPress, height: score ? '72px' : p.kind === 'action' ? '58px' : '48px', family: score ? 'var(--font-display)' : 'var(--font-body)', size: score ? 'var(--text-heading)' : 'var(--text-ui)', weight: score ? 400 : 600, bg: on ? 'var(--color-signal)' : 'var(--color-panel)', fg: on ? 'var(--color-ground)' : off ? 'var(--color-muted)' : 'var(--color-fore)', fade: demo === 'pressed' ? '.75' : undefined, ring: foc ? '3px solid var(--color-signal)' : undefined, inner: foc ? 'inset 0 0 0 6px var(--color-ground)' : undefined };
+  }
+}
+</script>
+</body>
+</html>

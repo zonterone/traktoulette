@@ -1,0 +1,38 @@
+# Design
+
+Snapshot of the Traktoulette canvas made in Claude Design, taken on 2026-12-27. It fixes the look, the texts and the behavior of every screen.
+
+The `.dc.html` files are mockups to read, not code to import: they need the canvas runtime (`support.js`), which is not here. Take values, texts and states from them and write the app's own components.
+
+## Where to look
+
+| What | File |
+| --- | --- |
+| Behavior rules for all screens. Read first | `UIBehavior.dc.html` |
+| Colors, fonts and text sizes | `theme.css`, `UIColor.dc.html`, `UIType.dc.html` |
+| Component states | `UIControls.dc.html` |
+| Start: ready, choosing genres, no matches, loading, no connection, not connected, refused, empty watchlist | `CutsStart*.dc.html` |
+| Movie card: ready, spinning, poster loading, missing data, rating, when watched, undo, sent, sending failed | `CutsCard*.dc.html` |
+| Setup: empty, filled, invalid, changing the client ID | `CutsSetup.dc.html`, `Setup*.dc.html` |
+| Settings | `CutsSettings.dc.html` |
+| App icon | `AppIcon.dc.html` |
+
+A state file such as `CutsCardUndo.dc.html` only names the state; its markup is in `CutsCard.dc.html` or `CutsStart.dc.html`. Movies, usernames and IDs in the mockups are made up.
+
+## Where the design overrides the spec
+
+The spec is issue #1. Where the two differ, the design wins:
+
+- A choice made less than 5 seconds before the app is closed is sent at the next launch. The spec accepted losing it.
+- The movies shown in the current round are remembered after a reload. The spec forgot them.
+- A new round does not open with the movie just shown, unless it is the only match.
+- After a failed send the app retries by itself while it is open and online. "Try again" is there too.
+- The score of a watched movie can be changed, without asking for the date again.
+- An empty watchlist has its own state on Start.
+- Settings show the name of the connected Trakt account.
+
+## Where the app differs from the mockups
+
+- The upper year is the current year. The mockups have 2026 typed in.
+- Fonts are bundled with the app. The mockups load them from Google Fonts, which would fail offline.
+- Signing out while some choices have not reached Trakt asks for confirmation first. The mockups warn only when the client ID changes.

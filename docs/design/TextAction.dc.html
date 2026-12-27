@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Component: Link</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<sc-if value="{{isLink}}" hint-placeholder-val="{{ true }}"><a href="{{href}}" style="display: inline-flex; align-items: center; min-height: 44px; color: var(--color-signal); font-family: var(--font-body); font-size: var(--text-ui); font-weight: 600; white-space: nowrap; text-underline-offset: 4px">{{label}}</a></sc-if><sc-if value="{{isButton}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{press}}" style="min-width: 56px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-signal); font-family: var(--font-body); font-size: var(--text-ui); font-weight: 600; white-space: nowrap; text-align: right; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">{{label}}</button></sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":130,"height":44}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    return { label: p.label ?? 'Watch trailer', href: p.href, press: p.onPress, isLink: !p.onPress, isButton: !!p.onPress };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI: behavior</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 960px; min-height: 1689px; padding: 48px; background: var(--color-ground); color: var(--color-fore); font-family: var(--font-body); font-size: var(--text-ui); line-height: 1.4; display: flex; flex-direction: column; gap: 40px">
+<h1 style="margin: 0; font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: var(--text-phrase); line-height: 1">Behavior</h1>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 32px">
+<section><h2 style="margin: 0 0 8px; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Setup</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><li>The first launch without a client ID opens Setup. With a client ID but no sign-in, Start shows Connect.</li><li>Redirect URI and allowed origin are filled from the app’s own address.</li><li>Save rejects spaces, symbols and links. An ID that looks right but is wrong ends in “Trakt didn’t connect”, which offers Check client ID.</li><li>Saving a different client ID signs the owner out and clears the last pick and unsent ratings. Filters stay.</li><li>With the keyboard open the page scrolls so the field stays visible.</li></ul></section>
+<section><h2 style="margin: 0 0 8px; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Spin</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><li>Titles change with hard cuts at 170, 170, 170, 170, 200, 240, 300, 380 and 480 ms. The picked title holds for 650 ms, then the poster and details appear together.</li><li>The titles shown are movies that match the filters. The poster loads during the spin.</li><li>No movie repeats until every matching movie has been shown. Then a new round starts. It does not open with the movie just shown, unless that is the only match.</li><li>Changing filters does not restart the round. The number on Spin counts all matches, shown or not.</li><li>“Movies that waited longer come up more often” in Settings: when on, the chance grows with the time a movie has been in the watchlist. Every match can still come up. With it off, all chances are equal.</li><li>Rate and Watched are off during the spin. Spin again does nothing until it ends.</li><li>With reduced motion the picked movie appears at once.</li></ul></section>
+<section><h2 style="margin: 0 0 8px; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Filters</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><li>A movie matches if it has any of the chosen genres. Years, duration and rating include the chosen value.</li><li>Genre options are the genres found in the watchlist. More than four rows scroll.</li><li>Changing a filter updates the number on Spin at once. Done only closes the panel.</li><li>Three or more genres read as the first one and a count: Animation +2.</li><li>When nothing matches, Reset clears all filters.</li></ul></section>
+<section><h2 style="margin: 0 0 8px; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Movie card</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><li>No trailer or no IMDb rating: that item is left out.</li><li>Long text scrolls under the fixed buttons.</li></ul></section>
+<section><h2 style="margin: 0 0 8px; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Last pick</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><li>Hidden until the first spin. Opens the movie card without spinning.</li><li>A long title stays on one line and is cut with an ellipsis.</li></ul></section>
+</div>
+<div style="display: flex; flex-direction: column; gap: 32px">
+<section><h2 style="margin: 0 0 8px; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Rate and Watched</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><li>Picking a score also marks the movie watched. Watched alone needs no score.</li><li>After either one the app asks when it was watched. Now is the current time. Earlier is the release date. Cancel saves nothing.</li><li>Once a movie is watched, a new score is saved without asking again.</li><li>For 5 seconds after the choice nothing is sent. The buttons have a dashed edge and Undo is shown. Undo takes back the whole choice.</li><li>Spin again and Back send at once. If the app is closed, the choice is sent at the next launch.</li><li>Sent buttons are pink with a check. Watched then stays on and does nothing when tapped. The score can be changed, again with 5 seconds to undo.</li><li>“Saved on this phone” appears only when sending failed, also when Trakt is down. The app tries again while it is open and online, or on Try again.</li></ul></section>
+<section><h2 style="margin: 0 0 8px; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Trakt account</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><li>Connect opens the Trakt site, then returns to Start, which loads the watchlist.</li><li>If Trakt access ends, Start shows Connect again. Filters and last pick stay.</li><li>Sign out clears the account, last pick and unsent ratings. Client ID and filters stay.</li></ul></section>
+<section><h2 style="margin: 0 0 8px; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Kept on the phone</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><li>Client ID, Trakt sign-in, filters, the switch, last pick, movies shown in this round, and choices that have not reached Trakt.</li></ul></section>
+<section><h2 style="margin: 0 0 8px; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Layout</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><li>The app is one column, up to 430 px wide and 932 px tall, centered on larger windows.</li><li>Top space is at least 47 px and bottom space at least 34 px, or the device safe area if larger.</li><li>The filter phrase is 62 px. It is 48 px up to 374 px wide or 780 px tall, and 40 px up to 680 px tall.</li></ul></section>
+<section><h2 style="margin: 0 0 8px; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Installed app</h2>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px"><li>Name: Traktoulette. Full screen, portrait. Status bar and launch background use the ground color.</li></ul></section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":1689}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

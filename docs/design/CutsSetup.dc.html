@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Barlow:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; height: 100vh; min-height: 560px; overflow: hidden; background: var(--color-ground); color: var(--color-fore); font-family: var(--font-body)">
+<div style="position: relative; width: 100%; max-width: 430px; height: 100%; max-height: 932px; margin: 0 auto; box-sizing: border-box; padding: max(47px, env(safe-area-inset-top)) 0 max(34px, env(safe-area-inset-bottom)); display: flex; flex-direction: column">
+<header style="flex: none; display: flex; align-items: center; height: 52px"><sc-if value="{{first}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 0 20px; font-size: var(--text-lead); line-height: 1; font-weight: 600">Traktoulette</p></sc-if><sc-if value="{{later}}" hint-placeholder-val="{{ false }}"><div style="padding-left: 8px"><dc-import name="IconButton" icon="back" on-press="{{home}}" hint-size="48px,48px"></dc-import></div></sc-if></header>
+<div ref="{{box}}" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; padding: 4px 20px 16px">
+<div style="margin: auto 0 0; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-family: var(--font-display); font-size: var(--text-title); line-height: 1; font-weight: 400; text-transform: uppercase">Your Trakt app</h1>
+<section><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">1. Create the app</h2><p style="margin: 2px 0 0; font-size: var(--text-read); line-height: 1.45">Trakt asks for a verified GitHub account.</p><dc-import name="TextAction" label="Create an app on Trakt" href="https://developer.trakt.tv/apps" hint-size="180px,44px"></dc-import></section>
+<section><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">2. Copy these into it</h2><div style="margin-top: 8px"><dc-import name="CopyValue" label="Redirect URI" value="https://example.com/callback" hint-size="100%,66px"></dc-import><dc-import name="CopyValue" label="Allowed origin" value="https://example.com" hint-size="100%,66px"></dc-import></div></section>
+<section><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">3. Paste its client ID</h2><div style="margin-top: 8px"><dc-import name="TextField" label="Client ID" value="{{id}}" error="{{error}}" note="{{note}}" strong="{{warn}}" on-change="{{type}}" hint-size="100%,110px"></dc-import></div></section>
+</div>
+</div>
+<div style="flex: none"><dc-import name="SpinButton" kind="{{kind}}" label="{{label}}" off="{{off}}" on-press="{{save}}" hint-size="100%,124px"></dc-import></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"status":{"editor":"enum","options":["empty","filled","invalid","edit"],"default":"empty"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { id: null, bad: null };
+  box = (el) => { if (el && ((this.props.status || 'empty') !== 'empty' || this.props.stored)) setTimeout(() => { el.scrollTop = el.scrollHeight; }, 120); };
+  demo = '0123456789abcdef'.repeat(4);
+  renderVals() {
+    const p = this.props, st = p.status, stored = p.stored ?? '';
+    const id = this.state.id ?? (st === 'filled' ? this.demo : st === 'invalid' ? 'https://developer.trakt.tv/apps' : st === 'edit' ? 'fedcba9876543210'.repeat(4) : stored);
+    const bad = this.state.bad ?? st === 'invalid', clean = id.trim(), changed = clean !== stored, warn = !!stored && changed && !!clean && !!p.signedIn && !bad;
+    return {
+      id, first: !p.onHome, later: !!p.onHome, home: p.onHome, error: bad ? 'This is not a client ID. Copy it again from your Trakt app.' : '', type: (v) => this.setState({ id: v, bad: false }),
+      warn, note: warn ? 'Saving a new ID signs you out. Ratings not sent yet will be lost.' : undefined, box: this.box, off: !clean || !changed || bad, kind: warn ? 'long' : 'spin', label: warn ? 'Save and sign out' : 'Save',
+      save: () => { if (!/^[0-9A-Za-z_-]{16,}$/.test(clean)) this.setState({ bad: true }); else if (p.onSave) p.onSave(clean); }
+    };
+  }
+}
+</script>
+</body>
+</html>

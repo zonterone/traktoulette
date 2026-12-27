@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI: states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 960px; min-height: 2444px; padding: 48px; background: var(--color-ground); color: var(--color-fore); font-family: var(--font-body); font-size: var(--text-ui); line-height: 1.4; display: flex; flex-direction: column; gap: 40px">
+<h1 style="margin: 0; font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: var(--text-phrase); line-height: 1">Component states</h1>
+<section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Spin button</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px"><div><div><dc-import name="SpinButton" label="Spin (37)" hint-size="100%,124px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Ready</p></div>
+<div><div><dc-import name="SpinButton" label="Spin (37)" demo="pressed" hint-size="100%,124px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Pressed</p></div>
+<div><div><dc-import name="SpinButton" label="Spin (37)" demo="focus" hint-size="100%,124px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Keyboard focus</p></div>
+<div><div><dc-import name="SpinButton" label="Spin (0)" off="{{ true }}" hint-size="100%,124px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">No matches</p></div>
+<div><div><dc-import name="SpinButton" label="Loading" off="{{ true }}" hint-size="100%,124px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Loading</p></div>
+<div><div><dc-import name="SpinButton" label="Spin again" kind="again" hint-size="100%,124px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">On the movie card</p></div></div></section>
+<section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Cell</h2>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px 16px"><div><div><dc-import name="Cell" kind="action" label="Rate" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Ready</p></div>
+<div><div><dc-import name="Cell" kind="action" label="8/10" wait="{{ true }}" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Waiting to send</p></div>
+<div><div><dc-import name="Cell" kind="action" label="8/10" done="{{ true }}" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Sent</p></div>
+<div><div><dc-import name="Cell" kind="action" label="Watched" done="{{ true }}" locked="{{ true }}" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Sent, stays on</p></div>
+<div><div><dc-import name="Cell" kind="action" label="Rate" off="{{ true }}" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">While spinning</p></div>
+<div><div><dc-import name="Cell" kind="action" label="Rate" demo="focus" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Keyboard focus</p></div>
+<div><div><dc-import name="Cell" kind="option" label="Comedy" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Option</p></div>
+<div><div><dc-import name="Cell" kind="option" label="Drama" on="{{ true }}" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Option, chosen</p></div>
+<div><div><dc-import name="Cell" kind="option" label="Drama" on="{{ true }}" demo="focus" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Keyboard focus</p></div>
+<div><div><dc-import name="Cell" kind="score" label="7" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Score</p></div>
+<div><div><dc-import name="Cell" kind="score" label="8" on="{{ true }}" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Score, chosen</p></div>
+<div><div><dc-import name="Cell" kind="score" label="8" demo="focus" hint-size="100%,58px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Keyboard focus</p></div></div></section>
+<section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Filter word</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px"><div><div><dc-import name="FilterWord" label="Drama" hint-size="200px,70px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Set</p></div>
+<div><div><dc-import name="FilterWord" label="Any genre" on="{{ false }}" hint-size="200px,70px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Not set</p></div>
+<div><div><dc-import name="FilterWord" label="Drama" open="{{ true }}" hint-size="200px,70px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Options open</p></div></div></section>
+<div style="display: grid; grid-template-columns: repeat(2, 390px); gap: 84px"><div style="display: flex; flex-direction: column; gap: 40px"><section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Message</h2>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 20px 16px"><div><div><dc-import name="Message" title="No movies match" text="Tap a word above to loosen it." action="Reset" on-action="{{noop}}" hint-size="100%,75px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">With a link action</p></div>
+<div><div><dc-import name="Message" title="Rated 8/10, watched" text="Sends to Trakt in 4 s" seconds="{{four}}" action="Undo" on-action="{{noop}}" hint-size="100%,75px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Five seconds to undo. The bar and the number count down</p></div>
+<div><div><dc-import name="Message" title="Saved on this phone" text="Not on Trakt yet. Sends when the app is open and online." on-action="{{noop}}" hint-size="100%,75px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Sending failed</p></div></div></section>
+<section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Switch</h2>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 20px 16px"><div><div><dc-import name="Switch" on="{{ true }}" hint-size="100%,84px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">On, the default</p></div>
+<div><div><dc-import name="Switch" on="{{ false }}" hint-size="100%,84px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Off</p></div>
+<div><div><dc-import name="Switch" on="{{ true }}" demo="focus" hint-size="100%,84px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Keyboard focus</p></div></div></section>
+<section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Row</h2>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 20px 16px"><div><div><dc-import name="LastPick"  hint-size="100%,84px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Last pick</p></div>
+<div><div><dc-import name="LastPick" label="Client ID" title="{{cid}}" hint-size="100%,84px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Client ID in Settings</p></div></div></section>
+</div><div style="display: flex; flex-direction: column; gap: 40px"><section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Text field</h2>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 20px 16px"><div><div><dc-import name="TextField" value="" hint-size="100%,110px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Empty</p></div>
+<div><div><dc-import name="TextField" value="{{cid}}" hint-size="100%,110px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Filled</p></div>
+<div><div><dc-import name="TextField" value="{{cid}}" demo="focus" hint-size="100%,110px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Focus</p></div>
+<div><div><dc-import name="TextField" value="https://developer.trakt.tv/apps" error="This is not a client ID. Copy it again from your Trakt app." hint-size="100%,110px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Invalid</p></div></div></section>
+<section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Copyable value</h2>
+<div style="display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 20px 16px"><div><div><dc-import name="CopyValue"  hint-size="100%,66px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Ready</p></div>
+<div><div><dc-import name="CopyValue" demo="copied" hint-size="100%,66px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Copied, for 2 seconds</p></div>
+<div><div><dc-import name="CopyValue" demo="focus" hint-size="100%,66px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Keyboard focus</p></div></div></section>
+<section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Link</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px"><div><div><dc-import name="TextAction" label="Watch trailer" href="#trailer" hint-size="130px,44px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Link</p></div>
+<div><div><dc-import name="TextAction" label="Done" on-press="{{noop}}" hint-size="70px,44px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Button</p></div></div></section>
+<section style="display: flex; flex-direction: column; gap: 16px"><h2 style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">Icon button</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px"><div><div><dc-import name="IconButton" icon="settings" hint-size="48px,48px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Settings</p></div>
+<div><div><dc-import name="IconButton" icon="back" hint-size="48px,48px"></dc-import></div><p style="margin: 8px 0 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Back</p></div></div></section>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":2444}}'>
+class Component extends DCLogic {
+  renderVals() { return { noop: () => {}, four: 4, cid: '0123456789abcdef'.repeat(4) }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>App icon</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div role="img" aria-label="App icon: a pink underlined T" style="width: 512px; height: 512px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; background: var(--color-ground); color: var(--color-signal)">
+<svg aria-hidden="true" width="150" height="224" viewBox="0 0 150 224"><path d="M0 0H150V46H101V224H49V46H0Z" fill="currentColor"></path></svg>
+<div style="width: 250px; height: 20px; background: currentColor"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onHome":{"editor":null},"onSignOut":{"editor":null},"$preview":{"width":512,"height":512}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

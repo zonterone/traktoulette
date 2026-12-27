@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Title Cuts: start</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Barlow:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+.say{font-size: var(--text-phrase)}
+@media (max-width:374px),(max-height:780px){.say{font-size: var(--text-title)}}
+@media (max-height:680px){.say{font-size: var(--text-heading)}}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; height: 100vh; min-height: 560px; overflow: hidden; background: var(--color-ground); color: var(--color-fore); font-family: var(--font-body)">
+
+<sc-if value="{{onStart}}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; width: 100%; max-width: 430px; height: 100%; max-height: 932px; margin: 0 auto; box-sizing: border-box; padding: max(47px, env(safe-area-inset-top)) 0 max(34px, env(safe-area-inset-bottom)); display: flex; flex-direction: column">
+
+<header style="flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 20px; height: 52px">
+<h1 style="margin: 0; font-size: var(--text-lead); line-height: 1; font-weight: 600">Traktoulette</h1>
+<dc-import name="IconButton" icon="settings" on-press="{{openSettings}}" hint-size="48px,48px"></dc-import>
+</header>
+
+<div ref="{{box}}" style="position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; padding: 4px 20px">
+<div class="say" style="margin: auto 0; font-family: var(--font-display); line-height: 1.12; text-transform: uppercase; color: var(--color-muted); display: flex; flex-wrap: wrap; column-gap: .22em">
+<sc-for list="{{words}}" as="w" hint-placeholder-count="5">
+<span style="display: inline-flex; flex-wrap: wrap; column-gap: .22em; max-width: 100%"><span>{{w.pre}}</span><dc-import name="FilterWord" size="inherit" label="{{w.value}}" on="{{w.on}}" open="{{w.open}}" aria="{{w.aria}}" on-press="{{w.tap}}" hint-size="120px,62px"></dc-import></span>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+<div style="flex: none; padding: 4px 20px 12px; border-top: 2px solid var(--color-signal)">
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px"><h2 style="margin: 0; font-size: var(--text-ui); font-weight: 600">{{editTitle}}</h2><dc-import name="TextAction" label="Done" on-press="{{closeEdit}}" hint-size="56px,44px"></dc-import></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; max-height: 216px; overflow-y: auto; scrollbar-width: none">
+<sc-for list="{{options}}" as="o" hint-placeholder-count="8">
+<div style="flex: 1 0 auto; min-width: 72px"><dc-import name="Cell" kind="option" label="{{o.name}}" on="{{o.on}}" on-press="{{o.pick}}" hint-size="72px,48px"></dc-import></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasNote}}" hint-placeholder-val="{{ false }}">
+<div style="flex: none"><dc-import name="Message" title="{{noteTitle}}" text="{{noteText}}" action="{{noteLabel}}" on-action="{{noteAct}}" hint-size="100%,75px"></dc-import></div>
+</sc-if>
+<sc-if value="{{hasLast}}" hint-placeholder-val="{{ true }}">
+<div style="flex: none"><dc-import name="LastPick" title="{{lastTitle}}" on-press="{{openLast}}" hint-size="100%,84px"></dc-import></div>
+</sc-if>
+
+<div style="flex: none"><dc-import name="SpinButton" label="{{spinLabel}}" off="{{blocked}}" on-press="{{spin}}" hint-size="100%,124px"></dc-import></div>
+</div>
+</sc-if>
+
+<sc-if value="{{onSettings}}" hint-placeholder-val="{{ false }}">
+<dc-import name="CutsSettings" signed-in="{{signedIn}}" client-id="{{clientId}}" longer="{{longer}}" on-longer="{{setLonger}}" on-setup="{{openSetup}}" on-home="{{closeSettings}}" on-sign-out="{{signOut}}" hint-size="100%,844px"></dc-import>
+</sc-if>
+
+<sc-if value="{{onSetup}}" hint-placeholder-val="{{ false }}">
+<dc-import name="CutsSetup" status="{{setupStatus}}" stored="{{clientId}}" signed-in="{{signedIn}}" on-home="{{closeSetup}}" on-save="{{saveSetup}}" hint-size="100%,844px"></dc-import>
+</sc-if>
+
+<sc-if value="{{onCard}}" hint-placeholder-val="{{ false }}">
+<dc-import name="CutsCard" start="{{picked}}" autospin="{{autospin}}" seen="{{seen}}" on-home="{{goHome}}" hint-size="100%,844px"></dc-import>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"status":{"editor":"enum","options":["ready","filters","loading","error","empty","nolist","disconnected","refused","setup","setup-filled","setup-invalid","setup-edit"],"default":"ready"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  seen = [];
+  any = { genres: [], from: 1950, to: 2026, dur: 240, rating: 0 };
+  state = { view: null, back: 'settings', cid: null, longer: true, edit: undefined, last: 1, picked: 0, autospin: false, status: null, f: null };
+  titles = ['The Salt Meridian', 'Night Ferry to Varna', 'Paper Weather', 'The Quiet Arithmetic of Strangers', 'Low Tide, High Street'];
+  names = ['Action', 'Animation', 'Comedy', 'Crime', 'Drama', 'Horror', 'Mystery', 'Romance', 'Sci-Fi', 'Thriller'];
+  list() {
+    if (this.cache) return this.cache;
+    let s = 2; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, G = this.names;
+    for (let k = 0; k < 5; k++) r();
+    return this.cache = Array.from({ length: 460 }, () => ({ g: [G[Math.floor(r() * 10)], G[Math.floor(r() * 10)]], y: 1950 + Math.floor(Math.sqrt(r()) * 77), d: 80 + Math.floor(r() * 90), r: 50 + Math.floor(r() * 40) }));
+  }
+  count() {
+    const f = this.filters();
+    return this.list().filter((m) => (!f.genres.length || m.g.some((g) => f.genres.includes(g))) && m.y >= f.from && m.y <= f.to && (f.dur >= 240 || m.d <= f.dur) && m.r >= f.rating).length;
+  }
+  setBox = (el) => { this.el = el; };
+  reveal() {
+    const open = this.el && this.el.querySelector('[aria-expanded="true"]');
+    if (!open) return;
+    const a = open.getBoundingClientRect(), b = this.el.getBoundingClientRect(), k = this.el.offsetHeight / b.height || 1;
+    if (a.bottom > b.bottom) this.el.scrollTop += (a.bottom - b.bottom) * k + 4;
+    else if (a.top < b.top) this.el.scrollTop -= (b.top - a.top) * k + 4;
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  status() { return this.state.status ?? this.props.status ?? 'ready'; }
+  filters() { return this.state.f ?? (this.props.status === 'empty' ? { genres: ['Romance'], from: 2020, to: 2026, dur: 90, rating: 85 } : ['disconnected', 'refused', 'nolist', 'setup', 'setup-filled', 'setup-invalid'].includes(this.props.status) ? this.any : { genres: ['Drama', 'Thriller'], from: 1990, to: 2026, dur: 130, rating: 70 }); }
+  retry() { this.setState({ status: 'loading' }); this.t = setTimeout(() => this.setState({ status: 'ready' }), 1200); }
+  next() {
+    let pool = this.titles.map((_, i) => i).filter((i) => !this.seen.includes(i));
+    if (!pool.length) { this.seen.length = 0; pool = this.titles.map((_, i) => i).filter((i) => i !== this.state.last); }
+    const i = pool[Math.floor(Math.random() * pool.length)];
+    this.seen.push(i);
+    return i;
+  }
+  set(p) { this.setState({ f: { ...this.filters(), ...p } }); }
+  renderVals() {
+    const setup = (this.props.status || '').startsWith('setup'), cid = this.state.cid ?? (setup && this.props.status !== 'setup-edit' ? '' : '0123456789abcdef'.repeat(4));
+    const s = { ...this.state, view: this.state.view ?? (setup ? 'setup' : 'start'), edit: this.state.edit === undefined && this.props.status === 'filters' ? 'genres' : this.state.edit }, f = this.filters(), n = this.count(), st = this.status(), wait = st === 'loading', bad = st === 'error', refused = st === 'refused', nolist = st === 'nolist', out = refused || st === 'disconnected', none = !wait && !bad && !out && !nolist && n === 0, live = !wait && !none, hm = (d) => d >= 240 ? 'Any' : Math.floor(d / 60) + 'h' + (d % 60 ? ' ' + (d % 60) + 'm' : '');
+    const g = f.genres, gText = !g.length ? 'any genre' : g.length < 3 ? g.join(' or ') : g[0] + ' +' + (g.length - 1);
+    const word = (key, pre, value, active, aria) => { const o = s.edit === key; return { pre, value, aria: aria + ': ' + value, open: o, on: active, tap: () => { this.setState({ edit: o ? null : key }); setTimeout(() => this.reveal(), 80); } }; };
+    const opt = (name, on, pick) => ({ name, on, pick });
+    const sets = {
+      genres: ['Genres, choose several', () => this.names.map((x) => { const on = g.includes(x); return opt(x, on, () => this.set({ genres: on ? g.filter((y) => y !== x) : [...g, x] })); })],
+      from: ['From year', () => [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].map((y) => opt(y === 1950 ? 'Any' : y, f.from === y, () => this.set({ from: y, to: Math.max(y, f.to) })))],
+      to: ['To year', () => [1969, 1979, 1989, 1999, 2009, 2019, 2026].map((y) => opt(y, f.to === y, () => this.set({ to: y, from: Math.min(f.from, y - 9) })))],
+      dur: ['Maximum duration', () => [90, 100, 110, 120, 130, 150, 180, 240].map((d) => opt(hm(d), f.dur === d, () => this.set({ dur: d })))],
+      rating: ['Minimum Trakt rating', () => [0, 50, 60, 65, 70, 75, 80, 85].map((r) => opt(r ? r + '%' : 'Any', f.rating === r, () => this.set({ rating: r })))]
+    };
+    const e = sets[s.edit], signedIn = !out && !(setup && !this.state.status && this.props.status !== 'setup-edit');
+    return {
+      seen: this.seen, onSetup: s.view === 'setup', setupStatus: this.state.view === null ? { 'setup-filled': 'filled', 'setup-invalid': 'invalid', 'setup-edit': 'edit' }[this.props.status] : undefined, clientId: cid, signedIn, longer: s.longer, setLonger: (v) => this.setState({ longer: v }),
+      openSetup: () => this.setState({ view: 'setup', back: s.view, edit: null }), closeSetup: cid ? () => this.setState({ view: s.back }) : undefined, saveSetup: (id) => this.setState({ cid: id, view: 'start', status: 'disconnected' }),
+      noteLabel: refused ? 'Check client ID' : 'Reset', noteAct: refused ? () => this.setState({ view: 'setup', back: 'start', edit: null }) : none ? () => this.setState({ f: { ...this.any } }) : undefined,
+      box: this.setBox, onStart: s.view === 'start', onCard: s.view === 'card', onSettings: s.view === 'settings', openSettings: () => this.setState({ view: 'settings', edit: null }), closeSettings: () => this.setState({ view: 'start' }), signOut: () => this.setState({ view: 'start', status: 'disconnected' }), picked: s.picked, autospin: s.autospin, blocked: !live, spinLabel: wait ? 'Loading' : out ? 'Connect' : bad || nolist ? 'Try again' : 'Spin (' + n + ')',
+      hasNote: (bad || none || out || nolist) && !e, noteTitle: refused ? 'Trakt didn’t connect' : nolist ? 'Your watchlist is empty' : out ? 'Connect your Trakt account' : bad ? 'Can’t load your watchlist' : 'No movies match', noteText: refused ? 'Connect again.' : nolist ? 'Add movies to it on Trakt.' : out ? 'Movies come from your watchlist.' : bad ? 'Check your connection.' : 'Tap a word above to loosen it.',
+      spin: () => { if (bad || out || nolist) this.retry(); else if (live) this.setState({ view: 'card', autospin: true, edit: null, picked: this.next() }); },
+      lastTitle: this.titles[s.last], openLast: () => this.setState({ view: 'card', autospin: false, picked: s.last }), goHome: (i) => this.setState({ view: 'start', last: i }),
+      words: [
+        word('genres', 'Tonight', gText, g.length > 0, 'Genres'),
+        word('from', 'from', f.from > 1950 ? f.from : 'any year', f.from > 1950, 'From year'),
+        word('to', 'to', f.to, f.to < 2026, 'To year'),
+        word('dur', f.dur < 240 ? 'up to' : 'of', f.dur < 240 ? hm(f.dur) : 'any length', f.dur < 240, 'Maximum duration'),
+        word('rating', 'rated', f.rating ? f.rating + '%+' : 'anything', f.rating > 0, 'Minimum Trakt rating')
+      ],
+      editing: !!e, hasLast: !e && !out && !nolist, editTitle: e ? e[0] : '', options: e ? e[1]() : [], closeEdit: () => this.setState({ edit: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

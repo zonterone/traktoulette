@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Component: Copyable value</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 64px; border-top: 2px solid var(--color-panel); background: var(--color-ground); color: var(--color-fore); font-family: var(--font-body)"><div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">{{label}}</p><p style="margin: 0; font-size: var(--text-read); line-height: 1.3; overflow-wrap: anywhere; user-select: all">{{value}}</p></div><div aria-live="polite" style="flex: none; width: 96px"><dc-import name="Cell" kind="option" label="{{button}}" done="{{copied}}" push="{{ true }}" demo="{{demo}}" on-press="{{copy}}" hint-size="96px,48px"></dc-import></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":350,"height":66}}'>
+class Component extends DCLogic {
+  state = { copied: false };
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const p = this.props, copied = this.state.copied || p.demo === 'copied', value = p.value ?? 'https://example.com/callback';
+    return { label: p.label ?? 'Redirect URI', value, copied, demo: p.demo === 'focus' ? 'focus' : undefined, button: copied ? 'Copied' : 'Copy', copy: () => {
+      try { navigator.clipboard.writeText(value).catch(() => {}); } catch (e) {}
+      this.setState({ copied: true }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ copied: false }), 2000);
+    } };
+  }
+}
+</script>
+</body>
+</html>

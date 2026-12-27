@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Barlow:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; height: 100vh; min-height: 560px; overflow: hidden; background: var(--color-ground); color: var(--color-fore); font-family: var(--font-body)">
+<div style="position: relative; width: 100%; max-width: 430px; height: 100%; max-height: 932px; margin: 0 auto; box-sizing: border-box; padding: max(47px, env(safe-area-inset-top)) 0 max(34px, env(safe-area-inset-bottom)); display: flex; flex-direction: column">
+<div style="flex: none; padding-left: 8px"><dc-import name="IconButton" icon="back" on-press="{{home}}" hint-size="48px,48px"></dc-import></div>
+<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 20px 16px">
+<h1 style="margin: 0; font-family: var(--font-display); font-size: var(--text-phrase); line-height: 1.12; font-weight: 400; text-transform: uppercase">Settings</h1>
+</div>
+<div style="flex: none"><dc-import name="Switch" on="{{longer}}" on-flip="{{flip}}" hint-size="100%,84px"></dc-import></div>
+<div style="flex: none"><dc-import name="LastPick" label="Client ID" title="{{clientId}}" on-press="{{openSetup}}" hint-size="100%,84px"></dc-import></div>
+<sc-if value="{{signedIn}}" hint-placeholder-val="{{ true }}">
+<div style="flex: none; padding: 14px 20px 18px; border-top: 2px solid var(--color-panel)">
+<p style="margin: 0; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">Trakt account</p>
+<p style="margin: 0; font-size: var(--text-lead); line-height: 1.3; font-weight: 600">your-username</p>
+</div>
+<div style="flex: none"><dc-import name="Cell" kind="action" label="Sign out" push="{{ true }}" on-press="{{signOut}}" hint-size="100%,58px"></dc-import></div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"onHome":{"editor":null},"onSignOut":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { longer: true };
+  renderVals() {
+    const p = this.props;
+    return { home: p.onHome, signOut: p.onSignOut, signedIn: p.signedIn ?? true, clientId: p.clientId ?? '0123456789abcdef'.repeat(4), openSetup: p.onSetup, longer: p.onLonger ? p.longer : this.state.longer, flip: (v) => p.onLonger ? p.onLonger(v) : this.setState({ longer: v }) };
+  }
+}
+</script>
+</body>
+</html>

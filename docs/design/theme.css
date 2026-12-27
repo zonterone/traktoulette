@@ -1,0 +1,26 @@
+/* Traktoulette theme. Every screen and every component reads these values.
+   Names follow Tailwind v4 theme variables. Colors: Dracula Classic, draculatheme.com/spec */
+:root {
+  --color-ground: #282A36; /* Background */
+  --color-panel: #44475A;  /* Selection */
+  --color-fore: #F8F8F2;   /* Foreground */
+  --color-muted: #C6C7CD;  /* Foreground softened. Dracula Comment #6272A4 is too dark for text here */
+  --color-action: #BD93F9; /* Purple */
+  --color-signal: #FF79C6; /* Pink */
+
+  --font-display: 'League Gothic', Impact, sans-serif;
+  --font-body: Barlow, 'Arial Narrow', sans-serif;
+
+  --text-spin: 84px;
+  --text-phrase: 62px;
+  --text-title: 48px;
+  --text-heading: 40px;
+  --text-lead: 19px;
+  --text-ui: 17px;
+  --text-read: 16px;
+  --text-caption: 15px;
+}
+body { background: var(--color-ground); }
+input:focus-visible { outline: 3px solid var(--color-signal); outline-offset: -3px; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--color-signal); outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--color-ground); }
+button:active:not(:disabled):not([aria-disabled="true"]) { opacity: .75; }

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Component: Switch</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<button type="button" role="switch" aria-checked="{{on}}" onClick="{{flip}}" style="width: 100%; box-sizing: border-box; min-height: 84px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border: 0; border-top: 2px solid var(--color-panel); border-radius: 0; background: var(--color-ground); color: var(--color-fore); font-family: var(--font-body); text-align: left; cursor: pointer; outline: {{ring}}; outline-offset: -3px; box-shadow: {{inner}}"><span style="font-size: var(--text-ui); line-height: 1.3; font-weight: 600">{{label}}</span><span aria-hidden="true" style="flex: none; display: flex; align-items: center; gap: 10px"><span style="width: 26px; font-size: var(--text-ui); font-weight: 600; text-align: right">{{word}}</span><span style="box-sizing: border-box; width: 64px; height: 36px; padding: 4px; border: 2px solid {{edge}}; background: {{track}}; display: flex; justify-content: {{side}}"><span style="width: 24px; height: 24px; background: {{knob}}"></span></span></span></button>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"on":{"editor":"boolean","default":true},"$preview":{"width":390,"height":84}}'>
+class Component extends DCLogic {
+  state = { on: null };
+  renderVals() {
+    const p = this.props, on = p.onFlip ? !!p.on : this.state.on ?? p.on ?? true, foc = p.demo === 'focus';
+    return { label: p.label ?? 'Movies that waited longer come up more often', on, flip: () => p.onFlip ? p.onFlip(!on) : this.setState({ on: !on }), word: on ? 'On' : 'Off', edge: on ? 'var(--color-signal)' : 'var(--color-muted)', track: on ? 'var(--color-signal)' : 'transparent', knob: on ? 'var(--color-ground)' : 'var(--color-muted)', side: on ? 'flex-end' : 'flex-start', ring: foc ? '3px solid var(--color-signal)' : undefined, inner: foc ? 'inset 0 0 0 6px var(--color-ground)' : undefined };
+  }
+}
+</script>
+</body>
+</html>

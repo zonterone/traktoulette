@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Component: Text field</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+#client-id::placeholder{color:var(--color-muted);opacity:1}
+</style>
+</helmet>
+<div style="font-family: var(--font-body); color: var(--color-fore)"><label for="client-id" style="display: block; font-size: var(--text-caption); line-height: 1.3; color: var(--color-muted)">{{label}}</label><input id="client-id" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-invalid="{{bad}}" aria-describedby="client-id-note" placeholder="Paste it here" value="{{value}}" onChange="{{change}}" style="display: block; box-sizing: border-box; width: 100%; height: 56px; margin: 4px 0 0; padding: 0 14px; border: {{edge}}; border-radius: 0; background: var(--color-ground); color: var(--color-fore); font-family: var(--font-body); font-size: var(--text-ui); outline: {{ring}}; outline-offset: -3px"><p id="client-id-note" aria-live="polite" style="margin: 8px 0 0; display: flex; gap: 8px; font-size: var(--text-read); line-height: 1.35; font-weight: {{weight}}"><sc-if value="{{mark}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex: none; width: 22px; height: 22px; background: var(--color-fore); color: var(--color-ground); display: grid; place-items: center; font-weight: 600; line-height: 1">!</span></sc-if><span>{{note}}</span></p></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":350,"height":110}}'>
+class Component extends DCLogic {
+  state = { v: null };
+  renderVals() {
+    const p = this.props, bad = !!p.error;
+    return { label: p.label ?? 'Client ID', bad, value: p.onChange ? p.value ?? '' : this.state.v ?? p.value ?? '', change: (e) => p.onChange ? p.onChange(e.target.value) : this.setState({ v: e.target.value }), edge: bad ? '3px solid var(--color-fore)' : '2px solid var(--color-muted)', ring: p.demo === 'focus' ? '3px solid var(--color-signal)' : undefined, mark: bad || !!p.strong, weight: bad || p.strong ? 600 : 400, note: p.error || (p.note ?? 'Trakt shows it after you create the app.') };
+  }
+}
+</script>
+</body>
+</html>

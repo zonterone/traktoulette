@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Title Cuts: movie card</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&family=Barlow:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; height: 100vh; min-height: 560px; overflow: hidden; background: var(--color-ground); color: var(--color-fore); font-family: var(--font-body)">
+<div style="position: relative; width: 100%; max-width: 430px; height: 100%; max-height: 932px; margin: 0 auto; display: flex; flex-direction: column">
+
+<div style="position: relative; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; display: flex; flex-direction: column">
+<div role="img" aria-label="Movie poster" style="position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 2 / 3; min-height: calc(100% - 190px); overflow: hidden; background: {{p.sky}}; opacity: {{posterOpacity}}">
+<sc-if value="{{posterReady}}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: {{p.x}}; top: {{p.y}}; width: 62%; aspect-ratio: 1; border-radius: 50%; background: {{p.disc}}"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: {{p.ground}}; background: {{p.land}}"></div>
+<div style="position: absolute; left: {{p.tx}}; bottom: 0; width: 24%; height: 66%; background: {{p.tower}}"></div>
+</sc-if>
+<sc-if value="{{posterLoading}}" hint-placeholder-val="{{ false }}"><p style="position: absolute; left: 0; right: 0; top: 34%; margin: 0; text-align: center; font-size: var(--text-ui); color: var(--color-fore)">{{posterText}}</p></sc-if>
+</div>
+<div style="flex: 1 0 min(220px, 26vh)"></div>
+<div style="position: relative; flex: none; padding: 60px 20px 12px; background: {{shade}}">
+<h1 aria-live="{{live}}" style="margin: 0; min-height: 44px; display: flex; align-items: flex-end; font-family: var(--font-display); font-size: var(--text-title); line-height: .92; font-weight: 400; text-transform: uppercase; color: {{titleColor}}; text-wrap: balance">{{shown}}</h1>
+<div style="visibility: {{posterVis}}">
+<p style="margin: 8px 0 0; font-size: var(--text-ui); line-height: 1.4; font-weight: 500">{{m.year}}, {{m.dur}}, {{m.genres}}</p>
+<p style="margin: 2px 0 0; font-size: var(--text-ui); line-height: 1.4; font-weight: 600">Trakt {{m.trakt}}<sc-if value="{{hasImdb}}" hint-placeholder-val="{{ true }}"><span style="margin-left: 20px">IMDb {{m.imdb}}</span></sc-if></p>
+<p style="margin: 8px 0 0; font-size: var(--text-read); line-height: 1.45; text-wrap: pretty">{{m.overview}}</p>
+<div style="display: flex; gap: 28px; margin-top: 2px">
+<sc-if value="{{hasTrailer}}" hint-placeholder-val="{{ true }}"><dc-import name="TextAction" label="Watch trailer" href="#trailer" hint-size="100px,44px"></dc-import></sc-if>
+<dc-import name="TextAction" label="Open on Trakt" href="#trakt" hint-size="100px,44px"></dc-import>
+</div>
+</div>
+</div>
+</div>
+
+<div style="position: absolute; left: 8px; top: max(47px, env(safe-area-inset-top))"><dc-import name="IconButton" icon="back" on-press="{{home}}" hint-size="48px,48px"></dc-import></div>
+
+<sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}">
+<div style="flex: none"><dc-import name="Message" title="{{undoTitle}}" text="{{undoText}}" seconds="{{left}}" action="Undo" on-action="{{undo}}" hint-size="100%,84px"></dc-import></div>
+</sc-if>
+<sc-if value="{{unsaved}}" hint-placeholder-val="{{ false }}">
+<div style="flex: none"><dc-import name="Message" title="Saved on this phone" text="Not on Trakt yet. Sends when the app is open and online." on-action="{{retry}}" hint-size="100%,97px"></dc-import></div>
+</sc-if>
+<div style="flex: none; display: grid; grid-template-columns: 1fr 2fr; grid-template-rows: 58px 58px; gap: 2px; padding-bottom: max(34px, env(safe-area-inset-bottom))">
+<div><dc-import name="Cell" kind="action" label="{{rateLabel}}" done="{{rateDone}}" wait="{{rateWait}}" off="{{busy}}" on-press="{{openRate}}" hint-size="100%,58px"></dc-import></div>
+<div style="grid-row: 1 / 3; grid-column: 2"><dc-import name="SpinButton" kind="again" label="Spin again" on-press="{{spin}}" hint-size="100%,118px"></dc-import></div>
+<div><dc-import name="Cell" kind="action" label="Watched" done="{{watchDone}}" wait="{{watchWait}}" locked="{{watchLocked}}" off="{{busy}}" on-press="{{tapWatched}}" hint-size="100%,58px"></dc-import></div>
+</div>
+
+<sc-if value="{{asking}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="When watched" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--color-ground); padding-bottom: max(34px, env(safe-area-inset-bottom)); border-top: 2px solid var(--color-signal)">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px"><h2 style="margin: 0; font-family: var(--font-display); font-size: var(--text-heading); line-height: 1; font-weight: 400; text-transform: uppercase">When watched?</h2><dc-import name="TextAction" label="Cancel" on-press="{{cancel}}" hint-size="56px,44px"></dc-import></div>
+<p style="box-sizing: border-box; height: 74px; margin: 0; padding: 0 20px 12px; display: flex; align-items: center; font-size: var(--text-ui); line-height: 1.4"><span>Earlier is saved as the release date, {{m.year}}.</span></p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px">
+<div><dc-import name="Cell" kind="score" label="Now" push="{{ true }}" on-press="{{answer}}" hint-size="100%,72px"></dc-import></div>
+<div><dc-import name="Cell" kind="score" label="Earlier" push="{{ true }}" on-press="{{answer}}" hint-size="100%,72px"></dc-import></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{rating}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="Rate this movie" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--color-ground); padding-bottom: max(34px, env(safe-area-inset-bottom)); border-top: 2px solid var(--color-signal)">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px"><h2 style="margin: 0; font-family: var(--font-display); font-size: var(--text-heading); line-height: 1; font-weight: 400; text-transform: uppercase">Your rating</h2><dc-import name="TextAction" label="Cancel" on-press="{{cancel}}" hint-size="56px,44px"></dc-import></div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{scores}}" as="s" hint-placeholder-count="10">
+<div><dc-import name="Cell" kind="score" label="{{s.n}}" on="{{s.on}}" on-press="{{s.pick}}" hint-size="100%,72px"></dc-import></div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"status":{"editor":"enum","options":["ready","spinning","loading","rating","when","undo","saved","unsaved","sparse"],"default":"ready"},"start":{"editor":null},"onHome":{"editor":null},"autospin":{"editor":null},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { i: null, cut: null, started: false, status: null, panel: undefined, draft: null, score: null, watched: null, pend: undefined };
+  own = [];
+  movies = [
+    { title: 'The Salt Meridian', year: 2019, dur: '1h 52m', genres: 'Drama, Thriller', trakt: '78%', imdb: '7.4', overview: 'A lighthouse keeper logs a ship that sank forty years ago. When it answers her radio call, she has one night to decide who to warn.' },
+    { title: 'Night Ferry to Varna', year: 2008, dur: '1h 47m', genres: 'Crime, Drama', trakt: '74%', imdb: '7.1', overview: 'Two brothers smuggle a piano across the Black Sea. By midnight the crew knows what is hidden inside it.' },
+    { title: 'Paper Weather', year: 1996, dur: '1h 38m', genres: 'Drama', trakt: '81%', imdb: '7.7', overview: 'A retired forecaster keeps writing daily reports for a town that no longer exists, until someone starts writing back.' },
+    { title: 'The Quiet Arithmetic of Strangers', year: 2022, dur: '2h 8m', genres: 'Mystery, Thriller', trakt: '72%', imdb: '6.9', overview: 'An auditor finds the same small error in six unrelated companies. Each one leads back to her own signature.' },
+    { title: 'Low Tide, High Street', year: 2014, dur: '1h 31m', genres: 'Comedy, Drama', trakt: '76%', imdb: '7.2', overview: 'When the sea retreats for good, a seaside arcade owner tries to sell the town on its new desert.' }
+  ];
+  reel = ['Glass Harbour', 'Nine Tenants', 'The Understudy Returns', 'Cold Orchard', 'A Map of Tuesday', 'Last Tram Out', 'Vanishing Quarter', 'Small Hours', 'The Beekeeper of Orsk'];
+  posters = [
+    { sky: '#7B7F84', disc: '#A4A8AC', land: '#5A5E63', tower: '#44484D', x: '22%', y: '13%', ground: '46%', tx: '10%' },
+    { sky: '#4C5055', disc: '#8B8F94', land: '#34383D', tower: '#6A6E73', x: '-12%', y: '22%', ground: '34%', tx: '62%' },
+    { sky: '#B4B7BA', disc: '#8E9195', land: '#9A9DA1', tower: '#6E7276', x: '46%', y: '8%', ground: '40%', tx: '18%' },
+    { sky: '#F4F4F2', disc: '#DADBDB', land: '#FFFFFF', tower: '#C6C8C9', x: '18%', y: '20%', ground: '38%', tx: '58%' },
+    { sky: '#8F9397', disc: '#C3C6C8', land: '#73777C', tower: '#54585D', x: '34%', y: '30%', ground: '28%', tx: '6%' }
+  ];
+  status() { return this.state.status ?? this.props.status ?? 'ready'; }
+  cur() { return this.state.i ?? this.props.start ?? 0; }
+  calm() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  held() { return this.status() === 'spinning'; }
+  cutting() { return this.held() || this.state.cut !== null || (!this.state.started && this.props.autospin && !this.calm()); }
+  componentDidMount() { if (this.cutting() && !this.held()) this.run(this.cur()); }
+  componentWillUnmount() { clearTimeout(this.t); clearInterval(this.k); }
+  preset() {
+    const st = this.props.status, both = ['saved', 'unsaved', 'undo'].includes(st);
+    return { score: both ? 8 : 0, watched: both, panel: st === 'rating' ? 'rate' : st === 'when' ? 'when' : null, draft: st === 'when' ? 8 : null, pend: st === 'undo' ? { left: 4, prev: { score: 0, watched: false } } : null };
+  }
+  now() {
+    const s = this.state, d = this.preset();
+    return { score: s.score ?? d.score, watched: s.watched ?? d.watched, panel: s.panel === undefined ? d.panel : s.panel, draft: s.draft ?? d.draft, pend: s.pend === undefined ? d.pend : s.pend };
+  }
+  commit(score, watched) {
+    const n = this.now(), prev = n.pend ? n.pend.prev : { score: n.score, watched: n.watched };
+    clearInterval(this.k);
+    this.setState({ score, watched, draft: null, panel: null, status: 'ready', pend: { left: 5, prev } });
+    this.k = setInterval(() => { const p = this.state.pend; if (!p || p.left <= 1) this.send(); else this.setState({ pend: { ...p, left: p.left - 1 } }); }, 1000);
+  }
+  send() { clearInterval(this.k); this.setState({ pend: null }); }
+  undo() { const p = this.now().pend; clearInterval(this.k); if (p) this.setState({ ...p.prev, pend: null, panel: null }); }
+  pickNext() {
+    const seen = this.props.seen || this.own, cur = this.cur(), all = this.movies.map((_, i) => i);
+    if (!seen.includes(cur)) seen.push(cur);
+    let pool = all.filter((i) => !seen.includes(i));
+    if (!pool.length) { seen.length = 0; pool = all.filter((i) => i !== cur); }
+    const i = pool[Math.floor(Math.random() * pool.length)];
+    seen.push(i);
+    return i;
+  }
+  run(next) {
+    const beats = [170, 170, 170, 170, 200, 240, 300, 380, 480], off = Math.floor(Math.random() * 9);
+    const go = (k) => {
+      if (k < beats.length) { this.setState({ started: true, cut: this.reel[(k + off) % 9] }); this.t = setTimeout(() => go(k + 1), beats[k]); return; }
+      this.setState({ i: next, cut: this.movies[next].title, landed: true, status: 'ready', score: 0, watched: false, pend: null });
+      this.t = setTimeout(() => this.setState({ cut: null, landed: false }), 650);
+    };
+    go(0);
+  }
+  spin() {
+    if (this.cutting()) return;
+    this.send();
+    const next = this.pickNext();
+    if (this.calm()) { this.setState({ i: next, status: 'ready', score: 0, watched: false, panel: null }); return; }
+    this.run(next);
+  }
+  renderVals() {
+    const st = this.status(), s = { ...this.state, ...this.now() }, pend = s.pend, rateWaits = !!s.score && !!pend && pend.prev.score !== s.score, watchWaits = s.watched && !!pend && !pend.prev.watched, sparse = st === 'sparse', wait = st === 'loading' || sparse, lost = st === 'unsaved', c = this.cutting(), m = this.movies[this.cur()];
+    return {
+      m, shown: c ? (s.cut || (this.held() ? this.reel[5] : '')) : m.title, p: wait ? { ...this.posters[this.cur()], sky: 'var(--color-panel)' } : this.posters[this.cur()], posterReady: !wait, posterLoading: wait, posterText: sparse ? 'No poster' : 'Loading poster', hasImdb: !sparse, hasTrailer: !sparse, unsaved: lost && !pend && !c && !s.panel, retry: () => this.setState({ status: 'ready' }), posterOpacity: c ? 0 : 1, busy: c, live: c ? 'off' : 'polite', shade: c ? 'none' : 'linear-gradient(color-mix(in srgb, var(--color-ground) 0%, transparent), color-mix(in srgb, var(--color-ground) 56%, transparent) 30px, color-mix(in srgb, var(--color-ground) 90%, transparent) 58px, color-mix(in srgb, var(--color-ground) 97%, transparent) 100px, var(--color-ground) 140px)', posterVis: c ? 'hidden' : 'visible', titleColor: c && !s.landed ? 'var(--color-muted)' : 'var(--color-fore)',
+      spin: () => this.spin(), home: () => this.props.onHome && this.props.onHome(this.cur()),
+      rating: s.panel === 'rate', asking: s.panel === 'when', openRate: () => this.setState({ panel: 'rate' }), cancel: () => this.setState({ panel: null, draft: null }),
+      scores: Array.from({ length: 10 }, (_, k) => ({ n: k + 1, on: s.score === k + 1, pick: () => s.watched ? this.commit(k + 1, true) : this.setState({ panel: 'when', draft: k + 1 }) })),
+      tapWatched: () => { if (!s.watched) this.setState({ panel: 'when', draft: null }); }, answer: () => this.commit(s.draft || s.score, true),
+      waiting: !!pend && !c && !s.panel, left: pend ? pend.left : 0, undo: () => this.undo(),
+      undoTitle: pend && pend.prev.watched ? 'Score is now ' + s.score + '/10' : s.score ? 'Rated ' + s.score + '/10, watched' : 'Marked as watched', undoText: pend ? 'Sends to Trakt in ' + pend.left + ' s' : '',
+      rateLabel: s.score && !c ? s.score + '/10' : 'Rate', rateWait: !c && (rateWaits || (lost && !pend && !!s.score)), rateDone: !c && !!s.score && !rateWaits && !lost,
+      watchWait: !c && (watchWaits || (lost && !pend && s.watched)), watchDone: !c && s.watched && !watchWaits && !lost, watchLocked: s.watched
+    };
+  }
+}
+</script>
+</body>
+</html>

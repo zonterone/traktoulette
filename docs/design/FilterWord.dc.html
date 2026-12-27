@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Component: Filter word</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Gothic&amp;family=Barlow:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<button type="button" aria-label="{{aria}}" aria-expanded="{{open}}" onClick="{{press}}" style="min-height: 44px; min-width: 44px; max-width: 100%; padding: 0; border: 0; border-radius: 0; background: {{bg}}; color: {{fg}}; font-family: var(--font-display); font-size: {{size}}; font-weight: 400; line-height: 1.12; text-transform: uppercase; text-align: left; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; text-decoration-style: {{line}}; cursor: pointer">{{label}}</button>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"on":{"editor":"boolean","default":true},"open":{"editor":"boolean","default":false},"$preview":{"width":130,"height":80}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props, set = p.on ?? true, open = !!p.open;
+    return { label: p.label ?? 'Drama', aria: p.aria, open, press: p.onPress, size: p.size ?? 'var(--text-phrase)', bg: open ? 'var(--color-signal)' : 'transparent', fg: open ? 'var(--color-ground)' : set ? 'var(--color-signal)' : 'var(--color-fore)', line: set ? 'solid' : 'dotted' };
+  }
+}
+</script>
+</body>
+</html>
