@@ -19,15 +19,22 @@ You need a [Cloudflare](https://dash.cloudflare.com/sign-up) account, a [GitHub]
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/zonterone/traktoulette)
 
-The button copies this repository to your GitHub account, builds it and publishes it. Keep the suggested settings. At the end Cloudflare shows the address of your copy, like `https://traktoulette.<your-name>.workers.dev`. Every push to the main branch of your copy publishes it again.
+The button copies this repository to your GitHub account, builds it and publishes it.
+
+1. In **Git account** pick your GitHub account. If the list is empty, pick **New GitHub connection** and allow access.
+2. Leave the other settings as they are and press **Deploy**.
+3. When the build is done, open the project's page in Cloudflare and press **Visit**. The address looks like `https://traktoulette.<your-name>.workers.dev`.
+
+Every push to the main branch of your copy publishes it again.
 
 ### 2. Create a Trakt app
 
 1. Open the address of your copy, starting with `https://`. It shows the **Your Trakt app** screen.
 2. Follow **Create an app on Trakt**. Trakt asks you to link a verified GitHub account first.
-3. Copy the **Redirect URI** and the **Allowed origin** from Traktoulette into the Trakt app. They must match exactly.
+3. Press **Create app** and give the app any name. Leave the type at Development.
+4. Copy the **Redirect URI** and the **Allowed origin** from Traktoulette into **Redirect URIs** and **Allowed origins**. Fill in both, although Trakt marks the second one as optional. They must match exactly.
 
-The app can stay a Development app. No client secret is needed.
+No client secret is needed.
 
 ### 3. Connect
 
