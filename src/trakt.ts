@@ -41,6 +41,8 @@ const isAttempt = isMatching(attemptPattern);
 
 const isGrant = isMatching({ access_token: P.string, refresh_token: P.string, expires_in: P.number });
 
+const isAccount = isMatching({ user: { username: P.string } });
+
 type SignIn =
   | { status: "idle" }
   | { status: "connecting" }
@@ -252,13 +254,18 @@ export const createTrakt = () => {
       return [...new Map(movies.map((movie) => [movie.id, movie])).values()];
     });
 
+  const username = (): ResultAsync<string, Failure> =>
+    read("/users/settings")
+      .andThen(json)
+      .andThen((body) => (isAccount(body) ? ok(body.user.username) : err("failed" as const)));
+
   const forget = () => {
     sessionStorage.removeItem(ATTEMPT);
     access.setState({ session: null });
     signIn.setState({ status: "idle" });
   };
 
-  return { access, signIn, connect, resume, finish, forget, watchlist };
+  return { access, signIn, connect, resume, finish, forget, watchlist, username };
 };
 
 export type Trakt = ReturnType<typeof createTrakt>;
