@@ -38,4 +38,6 @@ The spec is issue #1. Where the two differ, the design wins:
 - Signing out while some choices have not reached Trakt asks for confirmation first. The mockups warn only when the client ID changes.
 - When Trakt access has ended and some choices have not reached Trakt, changing the client ID warns only that they will be lost. The mockup has a warning only for a signed-in owner.
 - On an empty watchlist Start still shows the last pick, so that a movie just watched can be rated. The mockup hides it.
-- In the installed app the top space is only the device safe area, with no 47 px minimum: the status bar already sits above the app there. The mockups count 47 px from the edge of the screen.
+- In the installed app the top space is only the device safe area, with no 47 px minimum.
+- In the installed app the status bar is transparent, and the poster goes under it with a shade on top that keeps the clock readable. The mockups give the status bar the ground color. iOS reads this once, when the app is added to the home screen.
+- A spin cuts through 19 titles in about 3.1 seconds. The mockups have 9 titles in 2.3 seconds.
