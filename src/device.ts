@@ -1,6 +1,7 @@
 import { isMatching, P } from "ts-pattern";
 import { createStore } from "zustand";
 import { persist } from "zustand/middleware";
+import type { Choice } from "./choice";
 import type { Movie } from "./movie";
 import { type Filters, NO_FILTERS } from "./picker";
 
@@ -9,7 +10,8 @@ type Device = {
   saveClientId: (clientId: string) => void;
   lastPick: Movie | null;
   isLastPickWatched: boolean;
-  confirmWatched: (movieId: number) => void;
+  lastPickScore: number | null;
+  confirmChoice: (choice: Choice) => void;
   shown: number[];
   savePick: (pick: { movie: Movie; shown: number[] }) => void;
   forgetPicks: () => void;
@@ -44,6 +46,8 @@ const isPickHolder = isMatching({
 
 const isWatchedHolder = isMatching({ isLastPickWatched: P.boolean });
 
+const isScoreHolder = isMatching({ lastPickScore: optionalNumber });
+
 const isRoundHolder = isMatching({ shown: P.array(P.number) });
 
 const isFiltersHolder = isMatching({
@@ -61,18 +65,20 @@ const isWeightedHolder = isMatching({ isWeighted: P.boolean });
 export const createDevice = () =>
   createStore<Device>()(
     persist(
-      (set) => ({
+      (set, get) => ({
         clientId: null,
         saveClientId: (clientId) => set({ clientId }),
         lastPick: null,
         isLastPickWatched: false,
-        confirmWatched: (movieId) =>
-          set(({ lastPick, isLastPickWatched }) => ({
-            isLastPickWatched: isLastPickWatched || lastPick?.id === movieId,
-          })),
+        lastPickScore: null,
+        confirmChoice: ({ movieId, watchedAt, score }) => {
+          const { lastPick, isLastPickWatched, lastPickScore } = get();
+          if (lastPick?.id !== movieId) return;
+          set({ isLastPickWatched: isLastPickWatched || watchedAt !== null, lastPickScore: score ?? lastPickScore });
+        },
         shown: [],
-        savePick: ({ movie, shown }) => set({ lastPick: movie, isLastPickWatched: false, shown }),
-        forgetPicks: () => set({ lastPick: null, isLastPickWatched: false, shown: [] }),
+        savePick: ({ movie, shown }) => set({ lastPick: movie, isLastPickWatched: false, lastPickScore: null, shown }),
+        forgetPicks: () => set({ lastPick: null, isLastPickWatched: false, lastPickScore: null, shown: [] }),
         filters: NO_FILTERS,
         saveFilters: (change) => set(({ filters }) => ({ filters: { ...filters, ...change } })),
         isWeighted: true,
@@ -86,6 +92,7 @@ export const createDevice = () =>
           ...(isFiltersHolder(stored) && { filters: stored.filters }),
           ...(isPickHolder(stored) && { lastPick: stored.lastPick }),
           ...(isWatchedHolder(stored) && { isLastPickWatched: stored.isLastPickWatched }),
+          ...(isScoreHolder(stored) && { lastPickScore: stored.lastPickScore }),
           ...(isRoundHolder(stored) && { shown: stored.shown }),
           ...(isWeightedHolder(stored) && { isWeighted: stored.isWeighted }),
         }),

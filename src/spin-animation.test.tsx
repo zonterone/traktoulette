@@ -225,6 +225,7 @@ test("Rate and Watched are off during the spin", async () => {
 
   await wait(1);
   expect(button("Watched")).toBeEnabled();
+  expect(button("Rate")).toBeEnabled();
 });
 
 test("a watch not confirmed yet does not show on the button until the spin ends", async () => {

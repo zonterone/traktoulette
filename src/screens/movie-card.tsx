@@ -1,6 +1,8 @@
 import { useRouteContext } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { match, P } from "ts-pattern";
 import { useStore } from "zustand";
+import type { Choice } from "../choice";
 import { duration, genreName } from "../labels";
 import type { Movie } from "../movie";
 import { traktPage } from "../trakt-movie";
@@ -12,6 +14,7 @@ import { TextLink } from "../ui/text-link";
 import { useSpin } from "../use-spin";
 import { UNDO_SECONDS } from "../watch-recorder";
 import { Poster } from "./poster";
+import { RatePanel } from "./rate-panel";
 import { Ratings } from "./ratings";
 import { WhenPanel } from "./when-panel";
 
@@ -20,20 +23,42 @@ const facts = ({ year, runtimeMinutes, genres }: Movie) =>
     .filter((fact) => fact !== null)
     .join(", ");
 
+const announce = (choice: Choice) =>
+  match(choice)
+    .with({ score: null }, () => "Marked as watched")
+    .with({ watchedAt: null, score: P.select() }, (score) => `Score is now ${score}/10`)
+    .with({ score: P.select() }, (score) => `Rated ${score}/10, watched`)
+    .exhaustive();
+
+type Question = { about: "score" } | { about: "date"; score: number | null };
+
 export const MovieCard = () => {
   const { device, recorder } = useRouteContext({ from: "__root__" });
   const movie = useStore(device, (state) => state.lastPick);
   const { size, spin, isSpinning, cut } = useSpin();
   const details = useRef<HTMLDivElement>(null);
   const isWatched = useStore(device, (state) => state.isLastPickWatched);
+  const savedScore = useStore(device, (state) => state.lastPickScore);
   const { undoable, unconfirmed } = useStore(recorder.recording);
-  const [isAsking, setIsAsking] = useState(false);
+  const [question, setQuestion] = useState<Question | null>(null);
   if (movie === null) return null;
 
   const summary = facts(movie);
-  const isWaiting =
-    !isSpinning &&
-    (undoable?.watch.movieId === movie.id || unconfirmed.some(({ movieId }) => movieId === movie.id));
+  const waiting = isSpinning
+    ? []
+    : [...unconfirmed, ...(undoable === null ? [] : [undoable.choice])].filter(({ movieId }) => movieId === movie.id);
+  const isWatchWaiting = waiting.some(({ watchedAt }) => watchedAt !== null);
+  const isScoreWaiting = waiting.some(({ score }) => score !== null && score !== savedScore);
+  const score = waiting.findLast((choice) => choice.score !== null)?.score ?? savedScore;
+
+  const rate = (picked: number) => {
+    if (!isWatched && !isWatchWaiting) {
+      setQuestion({ about: "date", score: picked });
+      return;
+    }
+    recorder.record({ movieId: movie.id, watchedAt: null, score: picked });
+    setQuestion(null);
+  };
 
   const spinAgain = () => {
     if (isSpinning) return;
@@ -68,9 +93,9 @@ export const MovieCard = () => {
           </div>
         </div>
       </div>
-      {undoable !== null && !isAsking && (
+      {undoable !== null && question === null && (
         <Message
-          title="Marked as watched"
+          title={announce(undoable.choice)}
           text={`Sends to Trakt in ${undoable.secondsLeft} s`}
           timeLeft={undoable.secondsLeft / UNDO_SECONDS}
           action={
@@ -80,9 +105,15 @@ export const MovieCard = () => {
           }
         />
       )}
-      <div inert={isAsking} className="grid flex-none grid-cols-[1fr_2fr] grid-rows-[58px_58px] gap-0.5">
-        {/* TODO(#12): open the rating, disabled only while isSpinning */}
-        <Cell kind="action" label="Rate" disabled onClick={() => {}} />
+      <div inert={question !== null} className="grid flex-none grid-cols-[1fr_2fr] grid-rows-[58px_58px] gap-0.5">
+        <Cell
+          kind="action"
+          label={score === null ? "Rate" : `${score}/10`}
+          isWaiting={isScoreWaiting}
+          isSent={score !== null && !isScoreWaiting}
+          disabled={isSpinning}
+          onClick={() => setQuestion({ about: "score" })}
+        />
         <div className="row-span-2">
           <SpinButton kind="again" disabled={size === 0} onClick={spinAgain}>
             Spin again
@@ -91,23 +122,33 @@ export const MovieCard = () => {
         <Cell
           kind="action"
           label="Watched"
-          isWaiting={isWaiting}
-          isSent={isWatched && !isWaiting}
-          isLocked={isWatched || isWaiting}
+          isWaiting={isWatchWaiting}
+          isSent={isWatched && !isWatchWaiting}
+          isLocked={isWatched || isWatchWaiting}
           disabled={isSpinning}
-          onClick={() => setIsAsking(true)}
+          onClick={() => setQuestion({ about: "date", score: null })}
         />
       </div>
-      {isAsking && (
-        <WhenPanel
-          movie={movie}
-          onAnswer={(watchedAt) => {
-            recorder.record({ movieId: movie.id, watchedAt });
-            setIsAsking(false);
-          }}
-          onCancel={() => setIsAsking(false)}
-        />
-      )}
+      {match(question)
+        .with(null, () => null)
+        .with({ about: "score" }, () => (
+          <RatePanel
+            score={score}
+            onPick={rate}
+            onCancel={() => setQuestion(null)}
+          />
+        ))
+        .with({ about: "date" }, ({ score: picked }) => (
+          <WhenPanel
+            movie={movie}
+            onAnswer={(watchedAt) => {
+              recorder.record({ movieId: movie.id, watchedAt, score: picked });
+              setQuestion(null);
+            }}
+            onCancel={() => setQuestion(null)}
+          />
+        ))
+        .exhaustive()}
     </div>
   );
 };

@@ -279,10 +279,15 @@ export const createTrakt = () => {
     return answer;
   };
 
-  const addToHistory = (movieId: number, watchedAt: string): ResultAsync<void, Failure> =>
-    write("/sync/history", { movies: [{ ids: { trakt: movieId }, watched_at: watchedAt }] })
+  const add = (path: string, movie: object): ResultAsync<void, Failure> =>
+    write(path, { movies: [movie] })
       .andThen(json)
       .andThen((answer) => (lacksMovie(answer) ? err("failed" as const) : ok()));
+
+  const addToHistory = (movieId: number, watchedAt: string) =>
+    add("/sync/history", { ids: { trakt: movieId }, watched_at: watchedAt });
+
+  const rate = (movieId: number, score: number) => add("/sync/ratings", { ids: { trakt: movieId }, rating: score });
 
   const removeFromWatchlist = (movieId: number): ResultAsync<void, Failure> =>
     write("/sync/watchlist/remove", { movies: [{ ids: { trakt: movieId } }] }).map(() => undefined);
@@ -304,6 +309,7 @@ export const createTrakt = () => {
     username,
     imdbRating,
     addToHistory,
+    rate,
     removeFromWatchlist,
   };
 };
