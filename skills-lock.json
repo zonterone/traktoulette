@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "good-css": {
+      "commit": "2a48925dc19440ba1c06330971ef8473c0152013",
+      "computedHash": "8114fa787f330c44be182cc47f45c281e6d07a036f25e558cc9ea0752bf66eb4",
+      "skillPath": "skills/good-css/SKILL.md",
+      "source": "zonterone/agent-batteries",
+      "sourceType": "github"
+    },
+    "neverthrow": {
+      "commit": "2a48925dc19440ba1c06330971ef8473c0152013",
+      "computedHash": "c0eabcc3f244777485fc864f22e7fb8a812fb90a4507b4da25d0f7737c1c7157",
+      "skillPath": "skills/neverthrow/SKILL.md",
+      "source": "zonterone/agent-batteries",
+      "sourceType": "github"
+    },
+    "react-code-style": {
+      "commit": "2a48925dc19440ba1c06330971ef8473c0152013",
+      "computedHash": "46014db0345ed1a5afb395e7c3a94cc9f248802d6877fddfccc472a061e8cff1",
+      "skillPath": "skills/react-code-style/SKILL.md",
+      "source": "zonterone/agent-batteries",
+      "sourceType": "github"
+    },
+    "ts-code-style": {
+      "commit": "2a48925dc19440ba1c06330971ef8473c0152013",
+      "computedHash": "b4dd3d14e5c236117565678f80f9c3617ce4000c7df19dd2a0dc2e3bc69fe9f2",
+      "skillPath": "skills/ts-code-style/SKILL.md",
+      "source": "zonterone/agent-batteries",
+      "sourceType": "github"
+    },
+    "ts-pattern": {
+      "commit": "2a48925dc19440ba1c06330971ef8473c0152013",
+      "computedHash": "d249d4dc14b6e40cb3d8a1af56674c601d35f56fae2ae5e5b5ab635d2691ab25",
+      "skillPath": "skills/ts-pattern/SKILL.md",
+      "source": "zonterone/agent-batteries",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
