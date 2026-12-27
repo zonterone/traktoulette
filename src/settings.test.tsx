@@ -1,12 +1,10 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { launch } from "./test/launch";
 import { CLIENT_ID, field, submit } from "./test/owner";
-import { connectButton, signIn, spinButton } from "./test/sign-in";
-import { entry, type fakeTrakt, USERNAME } from "./test/trakt";
-
-type Trakt = ReturnType<typeof fakeTrakt>;
+import { connectButton, signIn, signInFromAnotherTab, spinButton } from "./test/sign-in";
+import { entry, type FakeTrakt, USERNAME } from "./test/trakt";
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const weighting = () => screen.findByRole("switch", { name: "Movies that waited longer come up more often" });
@@ -78,6 +76,7 @@ test("Settings show the connected Trakt account", async () => {
 
   expect(await screen.findByText(USERNAME)).toBeVisible();
   expect(screen.getByText("Trakt account")).toBeVisible();
+  expect(button("Sign out")).not.toHaveAttribute("aria-pressed");
 });
 
 test("without a sign-in there is no account section", async () => {
@@ -91,8 +90,8 @@ test("without a sign-in there is no account section", async () => {
 });
 
 test.each([
-  ["the account cannot be loaded", (trakt: Trakt) => trakt.failAccount()],
-  ["there is no connection", (trakt: Trakt) => trakt.fail("offline")],
+  ["the account cannot be loaded", (trakt: FakeTrakt) => trakt.failAccount()],
+  ["there is no connection", (trakt: FakeTrakt) => trakt.fail("offline")],
 ])("when %s the rest of Settings still works", async (_, breakDown) => {
   const trakt = await signIn();
   breakDown(trakt);
@@ -123,7 +122,7 @@ const chooseDrama = async (user: UserEvent) => {
   await user.click(button("Done"));
 };
 
-const reconnect = async (trakt: Trakt, { user, left, close }: ReturnType<typeof launch>) => {
+const reconnect = async (trakt: FakeTrakt, { user, left, close }: ReturnType<typeof launch>) => {
   await user.click(await connectButton());
   const answer = trakt.approve(await left());
   close();
@@ -201,13 +200,8 @@ test("after Sign out the next sign-in asks for IMDb ratings again", async () => 
   await back(app.user);
   await openSettings(app.user);
   await app.user.click(button("Sign out"));
-  await app.user.click(await connectButton());
-
   trakt.rateOnImdb({ rating: 6.5, votes: 10, link: null });
-  const tab = launch(trakt.approve(await app.left()));
-  await spinButton();
-  tab.close();
-  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  await signInFromAnotherTab(trakt, app);
   await app.user.click(await spinButton());
 
   expect(await screen.findByText("IMDb 6.5")).toBeVisible();
@@ -224,6 +218,55 @@ test("Sign out removes the posters kept on the phone", async () => {
   await user.click(button("Sign out"));
 
   expect(remove).toHaveBeenCalledWith("posters");
+});
+
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+const watch = async (user: UserEvent) => {
+  await user.click(button("Watched"));
+  await user.click(button("Now"));
+};
+
+test("after Sign out a movie watched before is back in the pool of the next sign-in", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const trakt = await signIn();
+  const app = launch("/");
+  await app.user.click(await spinButton());
+  await screen.findByRole("heading", { name: "Movie 1" });
+  await watch(app.user);
+  await back(app.user);
+  expect(await screen.findByText("Your watchlist is empty", undefined, { timeout: 5000 })).toBeVisible();
+  await openSettings(app.user);
+  await app.user.click(button("Sign out"));
+
+  trakt.fillWatchlist([entry(1)]);
+  await signInFromAnotherTab(trakt, app);
+
+  expect(await screen.findByRole("button", { name: "Spin (1)" })).toBeVisible();
+});
+
+test("a watch still waiting to be sent at Sign out never reaches the next sign-in", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const trakt = await signIn();
+  trakt.fillWatchlist([entry(1), entry(2)]);
+  const release = trakt.holdWrites();
+  const app = launch("/");
+  await app.user.click(await spinButton());
+  await screen.findByRole("heading", { name: /^Movie/ });
+  await watch(app.user);
+  await app.user.click(button("Spin again"));
+  await watch(app.user);
+  await back(app.user);
+  await openSettings(app.user);
+  await app.user.click(button("Sign out"));
+  await signInFromAnotherTab(trakt, app);
+
+  release();
+  await pass(10_000);
+
+  expect(trakt.writes().map(({ path }) => path)).toEqual(["history"]);
+  expect(await screen.findByRole("button", { name: "Spin (2)" })).toBeVisible();
 });
 
 const NEW_CLIENT_ID = CLIENT_ID.toUpperCase();

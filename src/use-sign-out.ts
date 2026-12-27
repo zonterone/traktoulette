@@ -6,11 +6,12 @@ import { fromAsyncThrowable } from "neverthrow";
 const dropPosters = fromAsyncThrowable(() => caches.delete("posters"), (error) => error);
 
 export const useSignOut = () => {
-  const { device, trakt } = useRouteContext({ from: "__root__" });
+  const { device, trakt, recorder } = useRouteContext({ from: "__root__" });
   const queries = useQueryClient();
 
   return () => {
     trakt.forget();
+    recorder.forget();
     device.getState().forgetPicks();
     queries.clear();
     void dropPosters().orTee(console.error);

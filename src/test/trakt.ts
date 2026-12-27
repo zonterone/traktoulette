@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { http, HttpResponse } from "msw";
-import { match } from "ts-pattern";
+import { isMatching, match, P } from "ts-pattern";
 import { server } from "./server";
 
 const WEEK_SECONDS = 7 * 24 * 60 * 60;
@@ -13,6 +13,13 @@ const refuse = (description: string) =>
   HttpResponse.json({ error: "invalid_grant", error_description: description }, { status: 400 });
 
 const MAX_LIMIT = 250;
+const WRITE_GAP_MS = 1000;
+
+type Write = "history" | "watchlist/remove";
+
+const hasMovieId = isMatching({ movie: { ids: { trakt: P.number } } });
+const isMovieBody = isMatching({ movies: [{ ids: { trakt: P.number } }] });
+const isPlayBody = isMatching({ movies: [{ ids: { trakt: P.number }, watched_at: P.string.regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/) }] });
 
 export const USERNAME = "paper-owner";
 
@@ -60,6 +67,13 @@ export const fakeTrakt = () => {
   let ratingsGate = Promise.resolve();
   let ratingsFail = false;
   const ratingsReads: number[] = [];
+  const writes: { path: Write; body: unknown }[] = [];
+  const plays: { id: number; watchedAt: string }[] = [];
+  const broken = new Set<Write>();
+  const unknownMovies = new Set<number>();
+  let writeGate = Promise.resolve();
+  let isWriting = false;
+  let lastWriteEndMs = -Infinity;
 
   const isSignedIn = (request: Request) =>
     session !== null &&
@@ -83,6 +97,42 @@ export const fakeTrakt = () => {
           }
         : {},
     });
+  };
+
+  const write = async (request: Request, path: Write, answer: (body: unknown) => Response) => {
+    if (request.headers.get("content-type") !== "application/json") return new HttpResponse(null, { status: 412 });
+    if (!isSignedIn(request)) return new HttpResponse(null, { status: refusal });
+    if (isWriting || Date.now() - lastWriteEndMs < WRITE_GAP_MS) return new HttpResponse(null, { status: 429 });
+    isWriting = true;
+    const body: unknown = await request.json();
+    await writeGate;
+    isWriting = false;
+    lastWriteEndMs = Date.now();
+    if (broken.has(path)) return new HttpResponse(null, { status: 503 });
+    writes.push({ path, body });
+    return answer(body);
+  };
+
+  const recordPlay = (body: unknown) => {
+    if (!isPlayBody(body)) return new HttpResponse("not a play", { status: 422 });
+    const [{ ids, watched_at }] = body.movies;
+    const isKnown = !unknownMovies.has(ids.trakt);
+    if (isKnown) plays.push({ id: ids.trakt, watchedAt: watched_at });
+    return HttpResponse.json(
+      {
+        added: { movies: isKnown ? 1 : 0, episodes: 0 },
+        not_found: { movies: isKnown ? [] : body.movies, shows: [], seasons: [], episodes: [] },
+      },
+      { status: 201 },
+    );
+  };
+
+  const unlist = (body: unknown) => {
+    if (!isMovieBody(body)) return new HttpResponse("not a movie", { status: 422 });
+    const [{ ids }] = body.movies;
+    const before = watchlist.length;
+    watchlist = watchlist.filter((listed) => !(hasMovieId(listed) && listed.movie.ids.trakt === ids.trakt));
+    return HttpResponse.json({ deleted: { movies: before - watchlist.length }, not_found: { movies: [] } });
   };
 
   const issue = (clientId: string) => {
@@ -168,6 +218,10 @@ export const fakeTrakt = () => {
       if (new URL(request.url).searchParams.get("extended") !== "all") return HttpResponse.json(trakt);
       return HttpResponse.json({ trakt, imdb: answer, tmdb: null, metascore: null, rotten_tomatoes: null });
     }),
+    http.post("https://api.trakt.tv/sync/history", ({ request }) => write(request, "history", recordPlay)),
+    http.post("https://api.trakt.tv/sync/watchlist/remove", ({ request }) =>
+      write(request, "watchlist/remove", unlist),
+    ),
   );
 
   const answer = (url: URL, params: Record<string, string>) => {
@@ -229,6 +283,21 @@ export const fakeTrakt = () => {
     failRatings: () => {
       ratingsFail = true;
     },
+    writes: () => writes,
+    plays: () => plays,
+    breakWrite: (path: Write) => {
+      broken.add(path);
+    },
+    forgetMovie: (id: number) => {
+      unknownMovies.add(id);
+    },
+    holdWrites: () => {
+      let release = () => {};
+      writeGate = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => release();
+    },
     endSession: () => {
       session = null;
     },
@@ -248,3 +317,5 @@ export const fakeTrakt = () => {
       answer(url, { error: "access_denied", error_description: "User denied access" }),
   };
 };
+
+export type FakeTrakt = ReturnType<typeof fakeTrakt>;

@@ -19,7 +19,7 @@ export const Account = () => {
         <p className="text-caption text-muted">Trakt account</p>
         <p className="min-block-[1.3em] text-lead font-semibold">{username}</p>
       </div>
-      <Cell kind="action" label="Sign out" onClick={leave} />
+      <Cell kind="action" isPush label="Sign out" onClick={leave} />
     </>
   );
 };

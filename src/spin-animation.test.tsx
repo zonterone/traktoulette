@@ -213,3 +213,32 @@ test("a screen reader hears only the picked title, once", async () => {
   expect(heading()).toBe(live);
   expect(heard.filter((text, index) => text !== heard[index - 1])).toEqual(["", title()]);
 });
+
+test("Rate and Watched are off during the spin", async () => {
+  await open([entry(1), entry(2)]);
+  await spin();
+
+  expect(button("Rate")).toBeDisabled();
+  expect(button("Watched")).toBeDisabled();
+  await wait(SPIN_MS - 1);
+  expect(button("Watched")).toBeDisabled();
+
+  await wait(1);
+  expect(button("Watched")).toBeEnabled();
+});
+
+test("a watch not confirmed yet does not show on the button until the spin ends", async () => {
+  const trakt = await open([entry(1)]);
+  trakt.holdWrites();
+  await spin();
+  await wait(SPIN_MS);
+  await press(button("Watched"));
+  await press(button("Now"));
+
+  await press(button("Spin again"));
+  expect(button("Watched")).not.toHaveAccessibleDescription();
+  await press(button("Spin again"));
+  await wait(SPIN_MS);
+
+  expect(button("Watched")).toHaveAccessibleDescription("Not on Trakt yet");
+});

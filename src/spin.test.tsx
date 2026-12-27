@@ -49,7 +49,7 @@ test("a detail Trakt does not have is left out of the card", async () => {
   await user.click(await spinButton());
 
   await card();
-  expect(screen.getByRole("main")).toHaveTextContent(/^No posterMovie 1Open on TraktSpin again$/);
+  expect(screen.getByRole("main")).toHaveTextContent(/^No posterMovie 1Open on TraktRateSpin againWatched$/);
   expect(screen.queryByRole("img")).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Open on Trakt" })).toHaveAttribute(
     "href",

@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { launch } from "./launch";
 import { CLIENT_ID, submit } from "./owner";
-import { fakeTrakt } from "./trakt";
+import { type FakeTrakt, fakeTrakt } from "./trakt";
 
 export const connectButton = () => screen.findByRole("button", { name: "Connect" });
 export const spinButton = () => screen.findByRole("button", { name: /^Spin/ });
@@ -21,4 +21,12 @@ export const signIn = async () => {
   await spinButton();
   close();
   return trakt;
+};
+
+export const signInFromAnotherTab = async (trakt: FakeTrakt, { user, left }: ReturnType<typeof launch>) => {
+  await user.click(await connectButton());
+  const tab = launch(trakt.approve(await left()));
+  await spinButton();
+  tab.close();
+  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
 };
