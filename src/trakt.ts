@@ -13,7 +13,7 @@ import { isMatching, P } from "ts-pattern";
 import { createStore } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Movie } from "./movie";
-import { parseEntry } from "./trakt-movie";
+import { parseEntry, parseImdbRating } from "./trakt-movie";
 
 const AUTH = "https://auth.trakt.tv/oauth";
 const API = "https://api.trakt.tv";
@@ -259,13 +259,16 @@ export const createTrakt = () => {
       .andThen(json)
       .andThen((body) => (isAccount(body) ? ok(body.user.username) : err("failed" as const)));
 
+  const imdbRating = (id: number): ResultAsync<number | null, Failure> =>
+    read(`/movies/${id}/ratings?extended=all`).andThen(json).map(parseImdbRating);
+
   const forget = () => {
     sessionStorage.removeItem(ATTEMPT);
     access.setState({ session: null });
     signIn.setState({ status: "idle" });
   };
 
-  return { access, signIn, connect, resume, finish, forget, watchlist, username };
+  return { access, signIn, connect, resume, finish, forget, watchlist, username, imdbRating };
 };
 
 export type Trakt = ReturnType<typeof createTrakt>;

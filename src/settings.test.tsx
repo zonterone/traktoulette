@@ -193,6 +193,27 @@ test("after Sign out nothing of the old watchlist or account is shown to the nex
   expect(await screen.findByText("someone-else")).toBeVisible();
 });
 
+test("after Sign out the next sign-in asks for IMDb ratings again", async () => {
+  const trakt = await signIn();
+  const app = launch("/");
+  await app.user.click(await spinButton());
+  await screen.findByText("IMDb 7.0");
+  await back(app.user);
+  await openSettings(app.user);
+  await app.user.click(button("Sign out"));
+  await app.user.click(await connectButton());
+
+  trakt.rateOnImdb({ rating: 6.5, votes: 10, link: null });
+  const tab = launch(trakt.approve(await app.left()));
+  await spinButton();
+  tab.close();
+  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  await app.user.click(await spinButton());
+
+  expect(await screen.findByText("IMDb 6.5")).toBeVisible();
+  expect(trakt.ratingsReads()).toEqual([1, 1]);
+});
+
 const NEW_CLIENT_ID = CLIENT_ID.toUpperCase();
 const WARNING = "Saving a new ID signs you out. Ratings not sent yet will be lost.";
 

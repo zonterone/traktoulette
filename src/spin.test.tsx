@@ -29,6 +29,7 @@ test("Spin opens the card of a movie from the watchlist with its details", async
 
 test("a detail Trakt does not have is left out of the card", async () => {
   const trakt = await signIn();
+  trakt.rateOnImdb({ rating: null, votes: 0, link: null });
   trakt.fillWatchlist([
     entry(1, {
       ids: { trakt: 1 },
@@ -47,7 +48,7 @@ test("a detail Trakt does not have is left out of the card", async () => {
   await user.click(await spinButton());
 
   await card();
-  expect(screen.getByRole("main")).toHaveTextContent(/^Movie 1Open on TraktSpin again$/);
+  expect(screen.getByRole("main")).toHaveTextContent(/^No posterMovie 1Open on TraktSpin again$/);
   expect(screen.queryByRole("img")).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Open on Trakt" })).toHaveAttribute(
     "href",

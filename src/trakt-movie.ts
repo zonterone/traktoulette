@@ -23,6 +23,8 @@ const isMovieEntry = isMatching({
 
 const hasPosters = isMatching({ poster: P.array(P._) });
 
+const hasImdb = isMatching({ imdb: { rating: P.number, votes: P.number } });
+
 const text = (value: unknown) => (typeof value === "string" && value !== "" ? value : null);
 
 const positive = (value: unknown) => (typeof value === "number" && value > 0 ? value : null);
@@ -56,6 +58,11 @@ const firstPoster = (images: unknown) => {
 };
 
 export const traktPage = ({ slug, id }: Movie) => `https://app.trakt.tv/movies/${slug ?? id}`;
+
+export const parseImdbRating = (ratings: unknown) => {
+  if (!hasImdb(ratings) || ratings.imdb.votes === 0) return null;
+  return positive(ratings.imdb.rating);
+};
 
 export const parseEntry = (entry: unknown): Movie | null => {
   if (!isMovieEntry(entry)) return null;
