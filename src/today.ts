@@ -4,3 +4,5 @@ export const today = () => {
   const day = String(now.getDate()).padStart(2, "0");
   return `${now.getFullYear()}-${month}-${day}`;
 };
+
+export const thisYear = () => new Date().getFullYear();

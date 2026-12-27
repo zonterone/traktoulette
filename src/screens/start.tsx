@@ -1,46 +1,56 @@
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { match, P } from "ts-pattern";
 import { useStore } from "zustand";
-import { pool } from "../picker";
-import { today } from "../today";
+import { type FilterKey, phrase } from "../filters";
+import { NO_FILTERS, pool } from "../picker";
+import { thisYear, today } from "../today";
+import { FilterWord } from "../ui/filter-word";
 import { IconButton } from "../ui/icon-button";
 import { Message } from "../ui/message";
 import { SpinButton } from "../ui/spin-button";
 import { TextAction } from "../ui/text-action";
 import { useWatchlist } from "../use-watchlist";
+import { FilterPanel } from "./filter-panel";
 
-const phrase = [
-  { before: "Tonight", value: "any genre" },
-  { before: "from", value: "any year" },
-  { before: "to", value: new Date().getFullYear() },
-  { before: "of", value: "any length" },
-  { before: "rated", value: "anything" },
-];
+const Ready = ({ isEditing }: { isEditing: boolean }) => {
+  const { device } = useRouteContext({ from: "__root__" });
+  const { filters, saveFilters } = useStore(device);
+  const { data = [], isFetching, isError, refetch } = useWatchlist();
+  const size = pool(data, today(), filters).length;
+  const total = pool(data, today(), NO_FILTERS).length;
 
-const Ready = () => {
-  const { data, isFetching, isError, refetch } = useWatchlist();
-  const size = data === undefined ? 0 : pool(data, today()).length;
-
-  return match({ size, isFetching, isError })
+  return match({ size, total, isFetching, isError })
     .with({ size: P.number.positive() }, () => (
       // TODO(#6): spin
       <SpinButton disabled>{`Spin (${size})`}</SpinButton>
     ))
+    .with({ total: P.number.positive() }, () => (
+      <>
+        {!isEditing && (
+          <Message
+            title="No movies match"
+            text="Tap a word above to loosen it."
+            action={<TextAction label="Reset" onClick={() => saveFilters(NO_FILTERS)} />}
+          />
+        )}
+        <SpinButton disabled>Spin (0)</SpinButton>
+      </>
+    ))
     .with({ isFetching: true }, () => <SpinButton disabled>Loading</SpinButton>)
-    .with({ isError: true }, () => <NoConnection onRetry={() => void refetch()} />)
+    .with({ isError: true }, () => <NoConnection isEditing={isEditing} onRetry={() => void refetch()} />)
     .with({ isError: false }, () => (
       <>
-        <Message title="Your watchlist is empty" text="Add movies to it on Trakt." />
+        {!isEditing && <Message title="Your watchlist is empty" text="Add movies to it on Trakt." />}
         <SpinButton onClick={() => void refetch()}>Try again</SpinButton>
       </>
     ))
     .exhaustive();
 };
 
-const NoConnection = ({ onRetry }: { onRetry: () => void }) => (
+const NoConnection = ({ isEditing, onRetry }: { isEditing: boolean; onRetry: () => void }) => (
   <>
-    <Message title="Can’t load your watchlist" text="Check your connection." />
+    {!isEditing && <Message title="Can’t load your watchlist" text="Check your connection." />}
     <SpinButton onClick={onRetry}>Try again</SpinButton>
   </>
 );
@@ -57,7 +67,7 @@ const Connect = ({ message }: { message: ReactNode }) => {
   );
 };
 
-const Connection = () => {
+const Connection = ({ isEditing }: { isEditing: boolean }) => {
   const { trakt } = useRouteContext({ from: "__root__" });
   const navigate = useNavigate();
   const { session } = useStore(trakt.access);
@@ -71,29 +81,40 @@ const Connection = () => {
     return () => window.removeEventListener("pageshow", resume);
   }, [trakt]);
 
-  if (session !== null) return <Ready />;
+  if (session !== null) return <Ready isEditing={isEditing} />;
   return match(signIn)
     .with({ status: "idle" }, () => (
-      <Connect message={<Message title="Connect your Trakt account" text="Movies come from your watchlist." />} />
+      <Connect
+        message={
+          !isEditing && <Message title="Connect your Trakt account" text="Movies come from your watchlist." />
+        }
+      />
     ))
     .with({ status: "connecting" }, () => <SpinButton disabled>Loading</SpinButton>)
     .with({ status: "refused" }, () => (
       <Connect
         message={
-          <Message
-            title="Trakt didn’t connect"
-            text="Connect again."
-            action={<TextAction label="Check client ID" onClick={() => void navigate({ to: "/setup" })} />}
-          />
+          !isEditing && (
+            <Message
+              title="Trakt didn’t connect"
+              text="Connect again."
+              action={<TextAction label="Check client ID" onClick={() => void navigate({ to: "/setup" })} />}
+            />
+          )
         }
       />
     ))
-    .with({ status: "offline", retry: P.select() }, (retry) => <NoConnection onRetry={retry} />)
+    .with({ status: "offline", retry: P.select() }, (retry) => (
+      <NoConnection isEditing={isEditing} onRetry={retry} />
+    ))
     .exhaustive();
 };
 
 export const Start = () => {
+  const { device } = useRouteContext({ from: "__root__" });
+  const filters = useStore(device, (state) => state.filters);
   const navigate = useNavigate();
+  const [open, setOpen] = useState<FilterKey | null>(null);
 
   return (
     <>
@@ -108,19 +129,17 @@ export const Start = () => {
         </IconButton>
       </header>
       <div className="flex min-block-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-1 [scrollbar-width:none]">
-        {/* TODO(#7): make the values buttons that open the filter options */}
         <p className="my-auto flex flex-wrap gap-x-[0.22em] font-display text-filters leading-[1.12] text-muted uppercase">
-          {phrase.map(({ before, value }) => (
-            <span key={before} className="inline-flex max-inline-full flex-wrap gap-x-[0.22em]">
+          {phrase(filters, thisYear()).map(({ key, before, ...word }) => (
+            <span key={key} className="inline-flex max-inline-full flex-wrap gap-x-[0.22em]">
               <span>{before}</span>
-              <span className="min-block-11 text-fore underline decoration-dotted decoration-[3px] underline-offset-[0.12em]">
-                {value}
-              </span>
+              <FilterWord {...word} isOpen={open === key} onClick={() => setOpen(open === key ? null : key)} />
             </span>
           ))}
         </p>
       </div>
-      <Connection />
+      {open !== null && <FilterPanel key={open} filter={open} onClose={() => setOpen(null)} />}
+      <Connection isEditing={open !== null} />
     </>
   );
 };
