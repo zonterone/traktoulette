@@ -107,7 +107,8 @@ export const Setup = () => {
                     () => "Saving a new ID signs you out. Ratings not sent yet will be lost.",
                   )
                   .with({ isChanged: true, hasUnsent: true }, () => "Ratings not sent yet will be lost.")
-                  .otherwise(() => null)
+                  .with({ isChanged: false }, { isSignedIn: false, hasUnsent: false }, () => null)
+                  .exhaustive()
               }
               error={
                 rejected ? "This is not a client ID. Copy it again from your Trakt app." : null

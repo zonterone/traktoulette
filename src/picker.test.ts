@@ -94,9 +94,9 @@ const last = () => 0.999;
 
 const movies = (count: number) => Array.from({ length: count }, (_, index) => movie({ id: index + 1 }));
 
-const spins = (count: number, candidates: Movie[], random: () => number) =>
+const spins = (count: number, from: Movie[], random: () => number) =>
   Array.from({ length: count }).reduce<number[]>(
-    (shown) => spin(candidates, shown, random, false)?.shown ?? shown,
+    (shown) => spin(from, shown, random, false)?.shown ?? shown,
     [],
   );
 
@@ -146,14 +146,14 @@ test("a new round in a narrow pool still remembers the movies outside it", () =>
   expect(spin(movies(2), [7, 1, 9, 2], first, false)).toEqual({ movie: movie({ id: 1 }), shown: [7, 9, 1] });
 });
 
-const DRAWS = 600;
+const SPINS = 600;
 
-const tally = (candidates: Movie[], shown: number[], isWeighted: boolean) => {
+const tally = (from: Movie[], shown: number[], isWeighted: boolean) => {
   const picks = Array.from(
-    { length: DRAWS },
-    (_, index) => spin(candidates, shown, () => (index + 0.5) / DRAWS, isWeighted)?.movie.id,
+    { length: SPINS },
+    (_, index) => spin(from, shown, () => (index + 0.5) / SPINS, isWeighted)?.movie.id,
   );
-  return candidates.map(({ id }) => picks.filter((pick) => pick === id).length);
+  return from.map(({ id }) => picks.filter((pick) => pick === id).length);
 };
 
 const added = (...dates: (string | null)[]) =>

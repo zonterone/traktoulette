@@ -31,6 +31,12 @@ export const watch = async (user: UserEvent) => {
 
 export const sentPaths = (trakt: FakeTrakt) => trakt.writes().map(({ path }) => path);
 
+export const playedAtMs = (trakt: FakeTrakt) => {
+  const [play] = trakt.plays();
+  if (play === undefined) throw new Error("Trakt has no play");
+  return Date.parse(play.watchedAt);
+};
+
 export const saved = () => screen.queryByText("Saved on this phone");
 
 export const sent = (...names: string[]) =>

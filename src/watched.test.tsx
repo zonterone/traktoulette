@@ -1,7 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { card, openCard, pass, SECOND } from "./test/card";
+import { card, openCard, pass, playedAtMs, SECOND } from "./test/card";
 import { launch } from "./test/launch";
 import { comeBackAfter } from "./test/visibility";
 import { entry, type FakeTrakt } from "./test/trakt";
@@ -27,9 +27,8 @@ test("Now is sent as the moment of the choice after 5 seconds, then the movie is
       { path: "watchlist/remove", body: { movies: [{ ids: { trakt: 1 } }] } },
     ]),
   );
-  const [body] = trakt.plays();
-  expect(Date.parse(body?.watchedAt ?? "")).toBeGreaterThanOrEqual(before);
-  expect(Date.parse(body?.watchedAt ?? "")).toBeLessThanOrEqual(after);
+  expect(playedAtMs(trakt)).toBeGreaterThanOrEqual(before);
+  expect(playedAtMs(trakt)).toBeLessThanOrEqual(after);
 });
 
 const answer = (name: "Now" | "Earlier") => screen.getByRole("button", { name });

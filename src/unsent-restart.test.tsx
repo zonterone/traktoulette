@@ -5,6 +5,7 @@ import {
   openCard,
   openLastPick,
   pass,
+  playedAtMs,
   RATED_WATCH,
   rateAndWatch,
   saved,
@@ -38,9 +39,8 @@ test("a choice made just before the app is closed is sent at the next launch, wi
   await pass(5 * SECOND);
 
   await vi.waitFor(() => expect(sentPaths(trakt)).toEqual(WATCH));
-  const [play] = trakt.plays();
-  expect(Date.parse(play?.watchedAt ?? "")).toBeGreaterThanOrEqual(before);
-  expect(Date.parse(play?.watchedAt ?? "")).toBeLessThanOrEqual(after);
+  expect(playedAtMs(trakt)).toBeGreaterThanOrEqual(before);
+  expect(playedAtMs(trakt)).toBeLessThanOrEqual(after);
 });
 
 test("a choice undone before the app is closed is not sent at the next launch", async () => {

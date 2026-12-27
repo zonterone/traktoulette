@@ -1,18 +1,11 @@
-import { fromPromise } from "neverthrow";
-import { isMatching, P } from "ts-pattern";
-import type { Choice } from "./choice";
+import { fromAsyncThrowable } from "neverthrow";
+import { type Choice, isChoice } from "./choice";
 import type { Trakt } from "./trakt";
-import { isDue, isUndoable, MAX_RETRY_MS, UNSENT, type Unsent, type UnsentChoices } from "./unsent";
+import { isDue, isUndoable, MAX_RETRY_MS, type Progress, UNSENT, type Unsent, type UnsentChoices } from "./unsent";
 
 const FIRST_RETRY_MS = 10_000;
 const SENDING = "traktoulette-sending";
 const CONFIRMED = "traktoulette-confirmed";
-
-const isChoice = isMatching({
-  movieId: P.number,
-  watchedAt: P.union(P.string, null),
-  score: P.union(P.number, null),
-});
 
 const firstOfEachMovie = (choices: Unsent[]) =>
   choices.filter(({ movieId }, index) => choices.findIndex((other) => other.movieId === movieId) === index);
@@ -34,7 +27,7 @@ export const keepSending = ({ unsent, trakt, confirm }: Options) => {
   let timer: number | undefined;
   let isSending = false;
 
-  const patch = (id: string, changes: Partial<Unsent>) =>
+  const patch = (id: string, changes: Partial<Progress>) =>
     unsent.change((choices) => choices.map((choice) => (choice.id === id ? { ...choice, ...changes } : choice)));
 
   const addPlay = (id: string, movieId: number, watchedAt: string) => {
@@ -43,7 +36,7 @@ export const keepSending = ({ unsent, trakt, confirm }: Options) => {
   };
 
   const steps = ({ id, movieId, watchedAt, score, confirmed, isPlayTried }: Unsent) => {
-    const done = (step: Unsent["confirmed"][number]): Partial<Unsent> => ({ confirmed: [...confirmed, step] });
+    const done = (step: Progress["confirmed"][number]): Partial<Progress> => ({ confirmed: [...confirmed, step] });
     return [
       ...(watchedAt === null || confirmed.includes("history")
         ? []
@@ -62,10 +55,9 @@ export const keepSending = ({ unsent, trakt, confirm }: Options) => {
     ];
   };
 
-  const finish = ({ id, movieId, watchedAt, score }: Unsent) => {
-    const choice = { movieId, watchedAt, score };
+  const finish = (choice: Unsent) => {
     confirm(choice);
-    unsent.change((choices) => choices.filter((other) => other.id !== id));
+    unsent.change((choices) => choices.filter(({ id }) => id !== choice.id));
     channel.postMessage(choice);
   };
 
@@ -111,7 +103,7 @@ export const keepSending = ({ unsent, trakt, confirm }: Options) => {
     isSending = true;
     // Until the pause after the last write is over: the next tab must keep it too, and see what this one has saved.
     const work = () => Promise.race([sendDue().then(trakt.rested), closed]);
-    await fromPromise(navigator.locks.request(SENDING, work), (error) => error).orTee(console.error);
+    await fromAsyncThrowable(() => navigator.locks.request(SENDING, work), (error) => error)().orTee(console.error);
     isSending = false;
     plan();
   };

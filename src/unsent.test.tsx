@@ -6,6 +6,7 @@ import {
   expectWaiting,
   openCard,
   pass,
+  playedAtMs,
   rate,
   RATED_WATCH,
   rateAndWatch,
@@ -129,9 +130,8 @@ test("when the history entry did not arrive, it is sent again with the moment of
 
   await sent("Watched");
   expect(trakt.plays()).toHaveLength(1);
-  const [play] = trakt.plays();
-  expect(Date.parse(play?.watchedAt ?? "")).toBeGreaterThanOrEqual(before);
-  expect(Date.parse(play?.watchedAt ?? "")).toBeLessThanOrEqual(after);
+  expect(playedAtMs(trakt)).toBeGreaterThanOrEqual(before);
+  expect(playedAtMs(trakt)).toBeLessThanOrEqual(after);
 });
 
 test("a movie Trakt does not know does not hold up the others", async () => {

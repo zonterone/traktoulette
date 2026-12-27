@@ -13,5 +13,12 @@ if (root === null) throw new Error("index.html has no #root");
 
 const start = () => createRoot(root).render(<StrictMode>{createApp()}</StrictMode>);
 
-if (import.meta.env.PROD && "serviceWorker" in navigator) void keepUpdated(navigator.serviceWorker, start);
-else start();
+const launch = () => {
+  if (import.meta.env.PROD && "serviceWorker" in navigator) {
+    void keepUpdated(navigator.serviceWorker, start);
+    return;
+  }
+  start();
+};
+
+launch();

@@ -63,11 +63,10 @@ export const createWatchRecorder = ({ device, trakt }: Options) => {
     recording.setState({ undoable: { ...undoable, secondsLeft } });
   };
 
-  const together = (earlier: Choice, later: Choice) => ({
-    movieId: later.movieId,
-    watchedAt: earlier.watchedAt ?? later.watchedAt,
-    score: later.score ?? earlier.score,
-  });
+  const together = (earlier: Choice, later: Choice): Choice =>
+    later.watchedAt === null
+      ? { ...earlier, score: later.score }
+      : { ...later, watchedAt: earlier.watchedAt ?? later.watchedAt, score: later.score ?? earlier.score };
 
   const start = (id: string, choice: Choice) => {
     window.clearInterval(countdown);
