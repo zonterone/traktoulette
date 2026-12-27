@@ -69,6 +69,10 @@ export const MovieCard = () => {
 
   return (
     <div className="relative -mbs-(--top-space) flex min-block-0 flex-1 flex-col">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 inset-bs-0 z-10 block-[calc(var(--top-space)*1.4)] bg-linear-to-b from-ground/80 via-ground/55 to-transparent"
+      />
       <header className="absolute inset-s-2 inset-bs-(--top-space) z-10">
         <BackButton />
       </header>

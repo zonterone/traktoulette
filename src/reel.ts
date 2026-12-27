@@ -1,7 +1,7 @@
 import { createStore } from "zustand";
 import type { Movie } from "./movie";
 
-const CUTS_MS = [170, 170, 170, 170, 200, 240, 300, 380, 480];
+const CUTS_MS = [90, 90, 90, 90, 90, 90, 90, 90, 100, 100, 110, 120, 140, 170, 210, 260, 320, 390, 480];
 const HOLD_MS = 650;
 
 type Cut = { title: string; ms: number };

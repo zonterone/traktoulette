@@ -27,9 +27,9 @@ const leave = async (go: () => void) => {
 
 const pressBack = () => fireEvent.click(button("Back to start"));
 
-const CUTS_MS = [170, 170, 170, 170, 200, 240, 300, 380, 480];
+const CUTS_MS = [90, 90, 90, 90, 90, 90, 90, 90, 100, 100, 110, 120, 140, 170, 210, 260, 320, 390, 480];
 const HOLD_MS = 650;
-const SPIN_MS = 2930;
+const SPIN_MS = 3770;
 
 const open = async (entries: unknown[]) => {
   const trakt = await signIn();
@@ -90,7 +90,7 @@ test("only titles from the pool are shown, and a small pool reuses them", async 
   await spin();
 
   const titles = await titlesUntilLanding();
-  expect(titles).toHaveLength(10);
+  expect(titles).toHaveLength(20);
   expect(new Set(titles)).toEqual(new Set(["Movie 1", "Movie 2"]));
 });
 
@@ -146,7 +146,7 @@ test("Spin again plays the animation too and does nothing until it ends", async 
 test.each([
   ["the button", "while titles change", 1000, pressBack],
   ["the phone's gesture", "while titles change", 1000, () => window.history.back()],
-  ["the button", "while the picked title holds", 2500, pressBack],
+  ["the button", "while the picked title holds", SPIN_MS - 300, pressBack],
 ])("leaving by %s %s keeps the picked movie and ends the spin", async (_, __, ms, back) => {
   const trakt = await open([entry(1), entry(2), entry(3)]);
   // An answered request leaves a keep-alive timer of the fake network behind.
