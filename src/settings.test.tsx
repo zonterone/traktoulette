@@ -214,6 +214,18 @@ test("after Sign out the next sign-in asks for IMDb ratings again", async () => 
   expect(trakt.ratingsReads()).toEqual([1, 1]);
 });
 
+test("Sign out removes the posters kept on the phone", async () => {
+  await signIn();
+  const remove = vi.spyOn(caches, "delete");
+  const { user } = launch("/");
+  await openSettings(user);
+  expect(remove).not.toHaveBeenCalled();
+
+  await user.click(button("Sign out"));
+
+  expect(remove).toHaveBeenCalledWith("posters");
+});
+
 const NEW_CLIENT_ID = CLIENT_ID.toUpperCase();
 const WARNING = "Saving a new ID signs you out. Ratings not sent yet will be lost.";
 
@@ -266,9 +278,11 @@ test("Save and sign out keeps the new client ID and forgets what Sign out forget
   await chooseDrama(app.user);
   await spinOnce(app.user);
   await openSetup(app.user);
+  const remove = vi.spyOn(caches, "delete");
   await submit(app.user, NEW_CLIENT_ID);
 
   expect(await connectButton()).toBeVisible();
+  expect(remove).toHaveBeenCalledWith("posters");
   expect(button("Genres: Drama")).toBeVisible();
   await app.user.click(await connectButton());
   const url = await app.left();

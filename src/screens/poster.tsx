@@ -10,6 +10,7 @@ export const Poster = ({ src }: Props) => {
     <div className="absolute inset-x-0 inset-bs-0 aspect-2/3 min-block-[calc(100%-190px)] overflow-clip bg-panel">
       {!isMissing && (
         <img
+          crossOrigin="anonymous"
           src={src}
           alt="Movie poster"
           onLoad={() => setStatus("loaded")}

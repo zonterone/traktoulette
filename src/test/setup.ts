@@ -8,6 +8,7 @@ beforeAll(() => {
   window.scrollTo = () => {};
   Element.prototype.scrollIntoView = () => {};
   Object.defineProperty(navigator, "locks", { value: locks });
+  Object.defineProperty(globalThis, "caches", { value: { delete: async () => false }, configurable: true });
   server.listen({ onUnhandledFrame: "error" });
 });
 

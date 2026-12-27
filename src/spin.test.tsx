@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { launch } from "./test/launch";
@@ -18,6 +18,7 @@ test("Spin opens the card of a movie from the watchlist with its details", async
     "src",
     "https://media.trakt.tv/movies/1/medium/poster.webp",
   );
+  expect(screen.getByRole("img", { name: "Movie poster" })).toHaveAttribute("crossorigin", "anonymous");
   expect(screen.getByText("2020, 1h 44m, Drama, Science Fiction")).toBeVisible();
   expect(screen.getByText("Trakt 72%")).toBeVisible();
   expect(screen.getByText("A letter arrives forty years late.")).toBeVisible();
@@ -125,6 +126,7 @@ test("Start keeps the last pick and opens it without spinning, also after a rest
   expect(screen.getByText("2020, 1h 44m, Drama, Science Fiction")).toBeVisible();
   await restarted.user.click(screen.getByRole("button", { name: "Back to start" }));
   expect(await lastPick()).toHaveTextContent("Movie 1");
+  expect(within(await lastPick()).getByRole("presentation")).toHaveAttribute("crossorigin", "anonymous");
 });
 
 test("without a connection the last pick is still there, and only spinning again is off", async () => {

@@ -11,7 +11,12 @@ export const LastPick = () => {
   return (
     <Row label="Last pick" title={movie.title} onClick={() => void navigate({ to: "/movie" })}>
       {movie.poster !== null && (
-        <img src={movie.poster} alt="" className="block-15 inline-10 flex-none bg-panel object-cover" />
+        <img
+          crossOrigin="anonymous"
+          src={movie.poster}
+          alt=""
+          className="block-15 inline-10 flex-none bg-panel object-cover"
+        />
       )}
     </Row>
   );
