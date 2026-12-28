@@ -119,7 +119,7 @@ const spinOnce = async (user: UserEvent) => {
 const chooseDrama = async (user: UserEvent) => {
   await user.click(await screen.findByRole("button", { name: "Genres: any genre" }));
   await user.click(button("Drama"));
-  await user.click(button("Done"));
+  await user.click(button(/^Done/));
 };
 
 const reconnect = async (trakt: FakeTrakt, { user, left, close }: ReturnType<typeof launch>) => {

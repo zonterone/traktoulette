@@ -221,7 +221,7 @@ test("changing filters does not restart the round", async () => {
   const toggle = async (...genres: string[]) => {
     await user.click(await screen.findByRole("button", { name: /^Genres/ }));
     for (const genre of genres) await user.click(button(genre));
-    await user.click(button("Done"));
+    await user.click(button(/^Done/));
   };
   const spinOnce = async () => {
     await user.click(await spinButton());
@@ -242,7 +242,7 @@ test("changing filters does not restart the round", async () => {
   expect(await spinOnce()).toBe("Movie 3");
 });
 
-test("the last pick makes room for the filter options and stays when nothing matches", async () => {
+test("the filter options cover the last pick, and it stays when nothing matches", async () => {
   await signIn();
   const { user } = launch("/");
   await user.click(await spinButton());
@@ -254,7 +254,7 @@ test("the last pick makes room for the filter options and stays when nothing mat
   expect(screen.queryByRole("button", { name: /^Last pick/ })).not.toBeInTheDocument();
 
   await user.click(button("85%"));
-  await user.click(button("Done"));
+  await user.click(button(/^Done/));
   expect(screen.getByText("No movies match")).toBeVisible();
   await user.click(await lastPick());
 
