@@ -16,11 +16,11 @@ body{margin:0}
 </helmet>
 <button type="button" disabled="{{off}}" onClick="{{press}}" style="display: block; width: 100%; height: {{height}}; padding: 0; border: 0; border-radius: 0; background: {{bg}}; color: {{fg}}; font-family: var(--font-display); font-size: {{size}}; font-weight: 400; line-height: 1; text-transform: uppercase; white-space: nowrap; cursor: pointer; touch-action: manipulation; opacity: {{fade}}; outline: {{ring}}; outline-offset: -3px; box-shadow: {{inner}};">{{label}}</button>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["spin","again","long"],"default":"spin"},"off":{"editor":"boolean","default":false},"$preview":{"width":390,"height":124}}'>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["spin","again","long"],"default":"spin"},"off":{"editor":"boolean","default":false},"$preview":{"width":390,"height":118}}'>
 class Component extends DCLogic {
   renderVals() {
     const p = this.props, off = !!p.off, again = p.kind === 'again'; const demo = this.props.demo, foc = demo === 'focus';
-    return { label: p.label ?? 'Spin (37)', off, press: p.onPress, height: again ? '118px' : '124px', size: again || p.kind === 'long' ? 'var(--text-title)' : 'var(--text-spin)', bg: off ? 'var(--color-panel)' : 'var(--color-action)', fg: off ? 'var(--color-muted)' : 'var(--color-ground)', fade: demo === 'pressed' ? '.75' : undefined, ring: foc ? '3px solid var(--color-signal)' : undefined, inner: foc ? 'inset 0 0 0 6px var(--color-ground)' : undefined };
+    return { label: p.label ?? 'Spin (37)', off, press: p.onPress, height: '118px', size: again || p.kind === 'long' ? 'var(--text-title)' : 'var(--text-spin)', bg: off ? 'var(--color-panel)' : 'var(--color-action)', fg: off ? 'var(--color-muted)' : 'var(--color-ground)', fade: demo === 'pressed' ? '.75' : undefined, ring: foc ? '3px solid var(--color-signal)' : undefined, inner: foc ? 'inset 0 0 0 6px var(--color-ground)' : undefined };
   }
 }
 </script>

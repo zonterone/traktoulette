@@ -57,20 +57,20 @@ body{margin:0}
 
 <sc-if value="{{asking}}" hint-placeholder-val="{{ false }}">
 <div role="dialog" aria-label="When watched" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--color-ground); padding-bottom: max(34px, env(safe-area-inset-bottom)); border-top: 2px solid var(--color-signal)">
-<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px"><h2 style="margin: 0; font-family: var(--font-display); font-size: var(--text-heading); line-height: 1; font-weight: 400; text-transform: uppercase">When watched?</h2><dc-import name="TextAction" label="Cancel" on-press="{{cancel}}" hint-size="56px,44px"></dc-import></div>
-<p style="box-sizing: border-box; height: 74px; margin: 0; padding: 0 20px 12px; display: flex; align-items: center; font-size: var(--text-ui); line-height: 1.4"><span>Earlier is saved as the release date, {{m.year}}.</span></p>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 20px"><h2 style="margin: 0; font-family: var(--font-display); font-size: var(--text-heading); line-height: 1; font-weight: 400; text-transform: uppercase">When watched?</h2><dc-import name="TextAction" label="Cancel" on-press="{{cancel}}" hint-size="56px,44px"></dc-import></div>
+<p style="box-sizing: border-box; height: 60px; margin: 0; padding: 0 20px 12px; display: flex; align-items: center; font-size: var(--text-ui); line-height: 1.4"><span>Earlier is saved as the release date, {{m.year}}.</span></p>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px">
-<div><dc-import name="Cell" kind="score" label="Now" push="{{ true }}" on-press="{{answer}}" hint-size="100%,72px"></dc-import></div>
-<div><dc-import name="Cell" kind="score" label="Earlier" push="{{ true }}" on-press="{{answer}}" hint-size="100%,72px"></dc-import></div>
+<div><dc-import name="Cell" kind="score" label="Now" push="{{ true }}" on-press="{{answer}}" hint-size="100%,58px"></dc-import></div>
+<div><dc-import name="Cell" kind="score" label="Earlier" push="{{ true }}" on-press="{{answer}}" hint-size="100%,58px"></dc-import></div>
 </div>
 </div>
 </sc-if>
 <sc-if value="{{rating}}" hint-placeholder-val="{{ false }}">
 <div role="dialog" aria-label="Rate this movie" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--color-ground); padding-bottom: max(34px, env(safe-area-inset-bottom)); border-top: 2px solid var(--color-signal)">
-<div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px"><h2 style="margin: 0; font-family: var(--font-display); font-size: var(--text-heading); line-height: 1; font-weight: 400; text-transform: uppercase">Your rating</h2><dc-import name="TextAction" label="Cancel" on-press="{{cancel}}" hint-size="56px,44px"></dc-import></div>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 20px"><h2 style="margin: 0; font-family: var(--font-display); font-size: var(--text-heading); line-height: 1; font-weight: 400; text-transform: uppercase">Your rating</h2><dc-import name="TextAction" label="Cancel" on-press="{{cancel}}" hint-size="56px,44px"></dc-import></div>
 <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px">
 <sc-for list="{{scores}}" as="s" hint-placeholder-count="10">
-<div><dc-import name="Cell" kind="score" label="{{s.n}}" on="{{s.on}}" on-press="{{s.pick}}" hint-size="100%,72px"></dc-import></div>
+<div><dc-import name="Cell" kind="score" label="{{s.n}}" on="{{s.on}}" on-press="{{s.pick}}" hint-size="100%,58px"></dc-import></div>
 </sc-for>
 </div>
 </div>
