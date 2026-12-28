@@ -7,6 +7,7 @@ import { connectButton, signIn } from "./test/sign-in";
 import { entry } from "./test/trakt";
 
 const spin = (size: number) => screen.findByRole("button", { name: `Spin (${size})` });
+const done = (size: number) => screen.findByRole("button", { name: `Done (${size})` });
 const options = (title: string) =>
   within(screen.getByRole("group", { name: title }))
     .getAllByRole("button")
@@ -31,19 +32,34 @@ test("choosing genres narrows the pool at once and names them in the phrase", as
   await user.click(button("Science Fiction"));
   expect(button("Science Fiction")).toBePressed();
   expect(button("Genres: Science Fiction")).toBeVisible();
-  expect(await spin(1)).toBeVisible();
+  expect(await done(1)).toBeVisible();
 
   await user.click(button("Comedy"));
   expect(button("Genres: Science Fiction or Comedy")).toBeVisible();
-  expect(await spin(2)).toBeVisible();
+  expect(await done(2)).toBeVisible();
 
   await user.click(button("Drama"));
   expect(button("Genres: Science Fiction +2")).toBeVisible();
-  expect(await spin(3)).toBeVisible();
+  expect(await done(3)).toBeVisible();
 
   await user.click(button("Science Fiction"));
   expect(button("Genres: Comedy or Drama")).toBeVisible();
-  expect(await spin(3)).toBeVisible();
+  expect(await done(3)).toBeVisible();
+});
+
+test("the options cover Spin until Done", async () => {
+  const trakt = await signIn();
+  trakt.fillWatchlist([entry(1, { genres: ["drama"] }), entry(2, { genres: ["comedy"] })]);
+  const { user } = launch("/");
+  await spin(2);
+
+  await user.click(button("Genres: any genre"));
+  expect(screen.queryByRole("button", { name: /^Spin/ })).not.toBeInTheDocument();
+
+  await user.click(button("Drama"));
+  await user.click(button("Done (1)"));
+  expect(screen.queryByRole("group")).not.toBeInTheDocument();
+  expect(await spin(1)).toBeEnabled();
 });
 
 test("the lists of years go up to the current decade and the current year", async () => {
@@ -70,16 +86,16 @@ test("the years narrow the pool, and any year brings everything back", async () 
   await user.click(button("From year: any year"));
   await user.click(button("1990"));
   expect(button("From year: 1990")).toBeVisible();
-  expect(await spin(3)).toBeVisible();
+  expect(await done(3)).toBeVisible();
 
   await user.click(button(`To year: ${new Date().getFullYear()}`));
   await user.click(button("1999"));
   expect(button("To year: 1999")).toBeVisible();
-  expect(await spin(2)).toBeVisible();
+  expect(await done(2)).toBeVisible();
 
   await user.click(button("From year: 1990"));
   await user.click(button("Any"));
-  expect(await spin(4)).toBeVisible();
+  expect(await done(4)).toBeVisible();
 });
 
 test("choosing one year moves the other out of the way", async () => {
@@ -115,9 +131,9 @@ test("the current year as the upper bound means no limit, also next year", async
   await spin(3);
   await user.click(button("To year: 2026"));
   await user.click(button("2019"));
-  expect(await spin(1)).toBeVisible();
+  expect(await done(1)).toBeVisible();
   await user.click(button("2026"));
-  expect(await spin(3)).toBeVisible();
+  expect(await done(3)).toBeVisible();
   close();
 
   vi.setSystemTime(new Date(2027, 0, 1, 12));
@@ -145,10 +161,10 @@ test("a maximum duration narrows the pool", async () => {
   await user.click(button("2h 10m"));
   expect(button("Maximum duration: 2h 10m")).toBeVisible();
   expect(screen.getByText("up to")).toBeVisible();
-  expect(await spin(2)).toBeVisible();
+  expect(await done(2)).toBeVisible();
 
   await user.click(button("Any"));
-  expect(await spin(4)).toBeVisible();
+  expect(await done(4)).toBeVisible();
 });
 
 test("a minimum Trakt rating narrows the pool", async () => {
@@ -167,10 +183,10 @@ test("a minimum Trakt rating narrows the pool", async () => {
 
   await user.click(button("70%"));
   expect(button("Minimum Trakt rating: 70%+")).toBeVisible();
-  expect(await spin(2)).toBeVisible();
+  expect(await done(2)).toBeVisible();
 
   await user.click(button("Any"));
-  expect(await spin(4)).toBeVisible();
+  expect(await done(4)).toBeVisible();
 });
 
 test("when nothing matches Spin is off, and Reset clears every filter", async () => {
@@ -189,11 +205,12 @@ test("when nothing matches Spin is off, and Reset clears every filter", async ()
   await choose("Maximum duration: any length", "1h 30m");
   await choose("Minimum Trakt rating: anything", "85%");
 
-  expect(await spin(0)).toBeDisabled();
+  expect(await done(0)).toBeVisible();
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
-  await user.click(button("Done"));
+  await user.click(button("Done (0)"));
   expect(screen.queryByRole("group")).not.toBeInTheDocument();
+  expect(await spin(0)).toBeDisabled();
   expect(screen.getByRole("status")).toHaveTextContent("No movies matchTap a word above to loosen it.");
 
   await user.click(button("Reset"));
@@ -215,7 +232,7 @@ test("the filters survive a restart and the end of Trakt access", async () => {
   await first.user.click(button("Comedy"));
   await first.user.click(button("Minimum Trakt rating: anything"));
   await first.user.click(button("80%"));
-  await spin(1);
+  await done(1);
   first.close();
 
   const second = launch("/");
@@ -247,10 +264,10 @@ test("a chosen genre that left the watchlist stays in the options until it is un
 
   await user.click(button("Western"));
   expect(options("Genres, choose several")).toEqual(["Drama"]);
-  expect(await spin(1)).toBeVisible();
+  expect(await done(1)).toBeVisible();
 });
 
-test("while the options are open the other messages step aside", async () => {
+test("the options cover the messages, and Done has no number before the watchlist loads", async () => {
   const trakt = await signIn();
   trakt.fail("offline");
   const { user } = launch("/");
@@ -259,7 +276,8 @@ test("while the options are open the other messages step aside", async () => {
 
   await user.click(button("Genres: any genre"));
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
-  expect(button("Try again")).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
+  expect(button("Done")).toBeVisible();
 
   await user.click(button("Genres: any genre"));
   expect(screen.getByRole("status")).toBeVisible();

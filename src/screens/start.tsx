@@ -22,59 +22,66 @@ const Ready = ({ isEditing }: { isEditing: boolean }) => {
   const { data = [], isFetching, isError, refetch } = useWatchlist();
   const { size, spin } = useSpin();
   const total = pool(data, today(), NO_FILTERS).length;
-  const lastPick = !isEditing && <LastPick />;
+  const isNoMatch = size === 0 && total > 0;
+  // Frozen while the options are open: a message that comes or goes under them would move the phrase.
+  const [isMessageShown, setMessageShown] = useState(isNoMatch);
+  if (!isEditing && isMessageShown !== isNoMatch) setMessageShown(isNoMatch);
 
   const open = () => {
     spin();
     void navigate({ to: "/movie" });
   };
 
-  return match({ size, total, isFetching, isError })
-    .with({ size: P.number.positive() }, () => (
-      <>
-        {lastPick}
-        <SpinButton onClick={open}>{`Spin (${size})`}</SpinButton>
-      </>
-    ))
-    .with({ total: P.number.positive() }, () => (
-      <>
-        {!isEditing && (
-          <Message
-            title="No movies match"
-            text="Tap a word above to loosen it."
-            action={<TextAction label="Reset" onClick={() => saveFilters(NO_FILTERS)} />}
-          />
-        )}
-        {lastPick}
-        <SpinButton disabled>Spin (0)</SpinButton>
-      </>
-    ))
-    .with({ isFetching: true }, () => (
-      <>
-        {lastPick}
-        <SpinButton disabled>Loading</SpinButton>
-      </>
-    ))
-    .with({ isError: true }, () => (
-      <NoConnection isEditing={isEditing} onRetry={() => void refetch()}>
-        {lastPick}
-      </NoConnection>
-    ))
-    .with({ isError: false }, () => (
-      <>
-        {!isEditing && <Message title="Your watchlist is empty" text="Add movies to it on Trakt." />}
-        {lastPick}
-        <SpinButton onClick={() => void refetch()}>Try again</SpinButton>
-      </>
-    ))
-    .exhaustive();
+  return (
+    <>
+      {isMessageShown && (
+        <Message
+          title="No movies match"
+          text="Tap a word above to loosen it."
+          action={<TextAction label="Reset" onClick={() => saveFilters(NO_FILTERS)} />}
+        />
+      )}
+      {match({ size, total, isFetching, isError })
+        .with({ size: P.number.positive() }, () => (
+          <>
+            <LastPick />
+            <SpinButton onClick={open}>{`Spin (${size})`}</SpinButton>
+          </>
+        ))
+        .with({ total: P.number.positive() }, () => (
+          <>
+            <LastPick />
+            <SpinButton disabled>Spin (0)</SpinButton>
+          </>
+        ))
+        .with({ isFetching: true }, () => (
+          <>
+            <LastPick />
+            <SpinButton disabled>Loading</SpinButton>
+          </>
+        ))
+        .with({ isError: true }, () => (
+          <NoConnection onRetry={() => void refetch()}>
+            <LastPick />
+          </NoConnection>
+        ))
+        .with({ isError: false }, () => (
+          <>
+            <Message title="Your watchlist is empty" text="Add movies to it on Trakt." />
+            <LastPick />
+            <SpinButton onClick={() => void refetch()}>Try again</SpinButton>
+          </>
+        ))
+        .exhaustive()}
+    </>
+  );
 };
 
-type NoConnectionProps = { isEditing: boolean; onRetry: () => void; children?: ReactNode };
+type NoConnectionProps = { onRetry: () => void; children?: ReactNode };
 
-const NoConnection = ({ isEditing, onRetry, children }: NoConnectionProps) => (
+const NoConnection = ({ onRetry, children }: NoConnectionProps) => (
   <>
-    {!isEditing && <Message title="Can’t load your watchlist" text="Check your connection." />}
+    <Message title="Can’t load your watchlist" text="Check your connection." />
     {children}
     <SpinButton onClick={onRetry}>Try again</SpinButton>
   </>
@@ -110,28 +117,22 @@ const Connection = ({ isEditing }: { isEditing: boolean }) => {
   return match(signIn)
     .with({ status: "idle" }, () => (
       <Connect
-        message={
-          !isEditing && <Message title="Connect your Trakt account" text="Movies come from your watchlist." />
-        }
+        message={<Message title="Connect your Trakt account" text="Movies come from your watchlist." />}
       />
     ))
     .with({ status: "connecting" }, () => <SpinButton disabled>Loading</SpinButton>)
     .with({ status: "refused" }, () => (
       <Connect
         message={
-          !isEditing && (
-            <Message
-              title="Trakt didn’t connect"
-              text="Connect again."
-              action={<TextAction label="Check client ID" onClick={() => void navigate({ to: "/setup" })} />}
-            />
-          )
+          <Message
+            title="Trakt didn’t connect"
+            text="Connect again."
+            action={<TextAction label="Check client ID" onClick={() => void navigate({ to: "/setup" })} />}
+          />
         }
       />
     ))
-    .with({ status: "offline", retry: P.select() }, (retry) => (
-      <NoConnection isEditing={isEditing} onRetry={retry} />
-    ))
+    .with({ status: "offline", retry: P.select() }, (retry) => <NoConnection onRetry={retry} />)
     .exhaustive();
 };
 
@@ -142,7 +143,7 @@ export const Start = () => {
   const [open, setOpen] = useState<FilterKey | null>(null);
 
   return (
-    <>
+    <div className="relative flex min-block-0 flex-1 flex-col">
       <header className="flex block-13 flex-none items-center justify-between ps-5 pe-2.5">
         <h1 className="text-lead leading-none font-semibold">Traktoulette</h1>
         <IconButton label="Settings" onClick={() => void navigate({ to: "/settings" })}>
@@ -164,7 +165,9 @@ export const Start = () => {
         </p>
       </div>
       {open !== null && <FilterPanel key={open} filter={open} onClose={() => setOpen(null)} />}
-      <Connection isEditing={open !== null} />
-    </>
+      <div className="flex-none" style={{ visibility: open === null ? "visible" : "hidden" }}>
+        <Connection isEditing={open !== null} />
+      </div>
+    </div>
   );
 };

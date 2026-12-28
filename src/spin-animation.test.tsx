@@ -85,7 +85,7 @@ test("only titles from the pool are shown, and a small pool reuses them", async 
   ]);
   await press(button(/^Genres/));
   await press(button("Drama"));
-  await press(button("Done"));
+  await press(button(/^Done/));
 
   await spin();
 
