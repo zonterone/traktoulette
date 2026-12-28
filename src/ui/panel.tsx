@@ -10,7 +10,7 @@ export const Panel = ({ title, onCancel, children }: Props) => {
 
   return (
     <div ref={focus} role="dialog" aria-labelledby={heading} tabIndex={-1}>
-      <div className="flex items-center justify-between px-5 py-3">
+      <div className="flex items-center justify-between px-5 py-4.5">
         <h2 id={heading} className="font-display text-heading leading-none uppercase">{title}</h2>
         <TextAction label="Cancel" onClick={onCancel} />
       </div>
