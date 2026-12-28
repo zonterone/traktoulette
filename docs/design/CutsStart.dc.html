@@ -28,7 +28,7 @@ body{margin:0}
 </header>
 
 <div ref="{{box}}" style="position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; padding: 4px 20px">
-<div class="say" style="margin: auto 0; font-family: var(--font-display); line-height: 1.12; text-transform: uppercase; color: var(--color-muted); display: flex; flex-wrap: wrap; column-gap: .22em">
+<div class="say" style="font-family: var(--font-display); line-height: 1.12; text-transform: uppercase; color: var(--color-muted); display: flex; flex-wrap: wrap; column-gap: .22em">
 <sc-for list="{{words}}" as="w" hint-placeholder-count="5">
 <span style="display: inline-flex; flex-wrap: wrap; column-gap: .22em; max-width: 100%"><span>{{w.pre}}</span><dc-import name="FilterWord" size="inherit" label="{{w.value}}" on="{{w.on}}" open="{{w.open}}" aria="{{w.aria}}" on-press="{{w.tap}}" hint-size="120px,62px"></dc-import></span>
 </sc-for>
@@ -113,7 +113,7 @@ class Component extends DCLogic {
     const setup = (this.props.status || '').startsWith('setup'), cid = this.state.cid ?? (setup && this.props.status !== 'setup-edit' ? '' : '0123456789abcdef'.repeat(4));
     const s = { ...this.state, view: this.state.view ?? (setup ? 'setup' : 'start'), edit: this.state.edit === undefined && this.props.status === 'filters' ? 'genres' : this.state.edit }, f = this.filters(), n = this.count(), st = this.status(), wait = st === 'loading', bad = st === 'error', refused = st === 'refused', nolist = st === 'nolist', out = refused || st === 'disconnected', none = !wait && !bad && !out && !nolist && n === 0, live = !wait && !none, hm = (d) => d >= 240 ? 'Any' : Math.floor(d / 60) + 'h' + (d % 60 ? ' ' + (d % 60) + 'm' : '');
     const g = f.genres, gText = !g.length ? 'any genre' : g.length < 3 ? g.join(' or ') : g[0] + ' +' + (g.length - 1);
-    const word = (key, pre, value, active, aria) => { const o = s.edit === key; return { pre, value, aria: aria + ': ' + value, open: o, on: active, tap: () => { this.setState({ edit: o ? null : key, noted: s.edit ? s.noted : none }); setTimeout(() => this.reveal(), 80); } }; };
+    const word = (key, pre, value, active, aria) => { const o = s.edit === key; return { pre, value, aria: aria + ': ' + value, open: o, on: active, tap: () => { this.setState({ edit: o ? null : key }); setTimeout(() => this.reveal(), 80); } }; };
     const opt = (name, on, pick) => ({ name, on, pick });
     const sets = {
       genres: ['Genres, choose several', () => this.names.map((x) => { const on = g.includes(x); return opt(x, on, () => this.set({ genres: on ? g.filter((y) => y !== x) : [...g, x] })); })],
@@ -128,7 +128,7 @@ class Component extends DCLogic {
       openSetup: () => this.setState({ view: 'setup', back: s.view, edit: null }), closeSetup: cid ? () => this.setState({ view: s.back }) : undefined, saveSetup: (id) => this.setState({ cid: id, view: 'start', status: 'disconnected' }),
       noteLabel: refused ? 'Check client ID' : 'Reset', noteAct: refused ? () => this.setState({ view: 'setup', back: 'start', edit: null }) : none ? () => this.setState({ f: { ...this.any } }) : undefined,
       box: this.setBox, onStart: s.view === 'start', onCard: s.view === 'card', onSettings: s.view === 'settings', openSettings: () => this.setState({ view: 'settings', edit: null }), closeSettings: () => this.setState({ view: 'start' }), signOut: () => this.setState({ view: 'start', status: 'disconnected' }), picked: s.picked, autospin: s.autospin, blocked: !live, spinLabel: wait ? 'Loading' : out ? 'Connect' : bad || nolist ? 'Try again' : 'Spin (' + n + ')',
-      hasNote: bad || out || nolist || !!(e ? s.noted : none), noteTitle: refused ? 'Trakt didn’t connect' : nolist ? 'Your watchlist is empty' : out ? 'Connect your Trakt account' : bad ? 'Can’t load your watchlist' : 'No movies match', noteText: refused ? 'Connect again.' : nolist ? 'Add movies to it on Trakt.' : out ? 'Movies come from your watchlist.' : bad ? 'Check your connection.' : 'Tap a word above to loosen it.',
+      hasNote: bad || out || nolist || none, noteTitle: refused ? 'Trakt didn’t connect' : nolist ? 'Your watchlist is empty' : out ? 'Connect your Trakt account' : bad ? 'Can’t load your watchlist' : 'No movies match', noteText: refused ? 'Connect again.' : nolist ? 'Add movies to it on Trakt.' : out ? 'Movies come from your watchlist.' : bad ? 'Check your connection.' : 'Tap a word above to loosen it.',
       spin: () => { if (bad || out || nolist) this.retry(); else if (live) this.setState({ view: 'card', autospin: true, edit: null, picked: this.next() }); },
       lastTitle: this.titles[s.last], openLast: () => this.setState({ view: 'card', autospin: false, picked: s.last }), goHome: (i) => this.setState({ view: 'start', last: i }),
       words: [

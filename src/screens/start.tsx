@@ -15,66 +15,56 @@ import { useSpin } from "../use-spin";
 import { useWatchlist } from "../use-watchlist";
 import { FilterPanel } from "./filter-panel";
 
-const Ready = ({ isEditing }: { isEditing: boolean }) => {
+const Ready = () => {
   const { device } = useRouteContext({ from: "__root__" });
   const saveFilters = useStore(device, (state) => state.saveFilters);
   const navigate = useNavigate();
   const { data = [], isFetching, isError, refetch } = useWatchlist();
   const { size, spin } = useSpin();
   const total = pool(data, today(), NO_FILTERS).length;
-  const isNoMatch = size === 0 && total > 0;
-  // Frozen while the options are open: a message that comes or goes under them would move the phrase.
-  const [isMessageShown, setMessageShown] = useState(isNoMatch);
-  if (!isEditing && isMessageShown !== isNoMatch) setMessageShown(isNoMatch);
 
   const open = () => {
     spin();
     void navigate({ to: "/movie" });
   };
 
-  return (
-    <>
-      {isMessageShown && (
+  return match({ size, total, isFetching, isError })
+    .with({ size: P.number.positive() }, () => (
+      <>
+        <LastPick />
+        <SpinButton onClick={open}>{`Spin (${size})`}</SpinButton>
+      </>
+    ))
+    .with({ total: P.number.positive() }, () => (
+      <>
         <Message
           title="No movies match"
           text="Tap a word above to loosen it."
           action={<TextAction label="Reset" onClick={() => saveFilters(NO_FILTERS)} />}
         />
-      )}
-      {match({ size, total, isFetching, isError })
-        .with({ size: P.number.positive() }, () => (
-          <>
-            <LastPick />
-            <SpinButton onClick={open}>{`Spin (${size})`}</SpinButton>
-          </>
-        ))
-        .with({ total: P.number.positive() }, () => (
-          <>
-            <LastPick />
-            <SpinButton disabled>Spin (0)</SpinButton>
-          </>
-        ))
-        .with({ isFetching: true }, () => (
-          <>
-            <LastPick />
-            <SpinButton disabled>Loading</SpinButton>
-          </>
-        ))
-        .with({ isError: true }, () => (
-          <NoConnection onRetry={() => void refetch()}>
-            <LastPick />
-          </NoConnection>
-        ))
-        .with({ isError: false }, () => (
-          <>
-            <Message title="Your watchlist is empty" text="Add movies to it on Trakt." />
-            <LastPick />
-            <SpinButton onClick={() => void refetch()}>Try again</SpinButton>
-          </>
-        ))
-        .exhaustive()}
-    </>
-  );
+        <LastPick />
+        <SpinButton disabled>Spin (0)</SpinButton>
+      </>
+    ))
+    .with({ isFetching: true }, () => (
+      <>
+        <LastPick />
+        <SpinButton disabled>Loading</SpinButton>
+      </>
+    ))
+    .with({ isError: true }, () => (
+      <NoConnection onRetry={() => void refetch()}>
+        <LastPick />
+      </NoConnection>
+    ))
+    .with({ isError: false }, () => (
+      <>
+        <Message title="Your watchlist is empty" text="Add movies to it on Trakt." />
+        <LastPick />
+        <SpinButton onClick={() => void refetch()}>Try again</SpinButton>
+      </>
+    ))
+    .exhaustive();
 };
 
 type NoConnectionProps = { onRetry: () => void; children?: ReactNode };
@@ -99,7 +89,7 @@ const Connect = ({ message }: { message: ReactNode }) => {
   );
 };
 
-const Connection = ({ isEditing }: { isEditing: boolean }) => {
+const Connection = () => {
   const { trakt } = useRouteContext({ from: "__root__" });
   const navigate = useNavigate();
   const { session } = useStore(trakt.access);
@@ -113,7 +103,7 @@ const Connection = ({ isEditing }: { isEditing: boolean }) => {
     return () => window.removeEventListener("pageshow", resume);
   }, [trakt]);
 
-  if (session !== null) return <Ready isEditing={isEditing} />;
+  if (session !== null) return <Ready />;
   return match(signIn)
     .with({ status: "idle" }, () => (
       <Connect
@@ -155,7 +145,7 @@ export const Start = () => {
         </IconButton>
       </header>
       <div className="flex min-block-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-1 [scrollbar-width:none]">
-        <p className="my-auto flex flex-wrap gap-x-[0.22em] font-display text-filters leading-[1.12] text-muted uppercase">
+        <p className="flex flex-wrap gap-x-[0.22em] font-display text-filters leading-[1.12] text-muted uppercase">
           {phrase(filters, thisYear()).map(({ key, before, ...word }) => (
             <span key={key} className="inline-flex max-inline-full flex-wrap gap-x-[0.22em]">
               <span>{before}</span>
@@ -166,7 +156,7 @@ export const Start = () => {
       </div>
       {open !== null && <FilterPanel key={open} filter={open} onClose={() => setOpen(null)} />}
       <div className="flex-none" style={{ visibility: open === null ? "visible" : "hidden" }}>
-        <Connection isEditing={open !== null} />
+        <Connection />
       </div>
     </div>
   );
