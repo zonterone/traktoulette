@@ -1,6 +1,6 @@
 # Design
 
-Snapshot of the Traktoulette canvas made in Claude Design, taken on 2026-12-27. It fixes the look, the texts and the behavior of every screen. The filter options in `CutsStart.dc.html` and `UIBehavior.dc.html` were changed here on 2026-12-28, not on the canvas.
+Snapshot of the Traktoulette canvas made in Claude Design, taken on 2026-12-27. It fixes the look, the texts and the behavior of every screen. The filter phrase and options in `CutsStart.dc.html` and `UIBehavior.dc.html` were changed here on 2026-12-28, not on the canvas.
 
 The `.dc.html` files are mockups to read, not code to import: they need the canvas runtime (`support.js`), which is not here. Take values, texts and states from them and write the app's own components.
 
