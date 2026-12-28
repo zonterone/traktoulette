@@ -40,4 +40,5 @@ The spec is issue #1. Where the two differ, the design wins:
 - On an empty watchlist Start still shows the last pick, so that a movie just watched can be rated. The mockup hides it.
 - In the installed app the top space is only the device safe area, with no 47 px minimum.
 - In the installed app the status bar is transparent, and the poster goes under it with a shade on top that keeps the clock readable. The mockups give the status bar the ground color. iOS reads this once, when the app is added to the home screen.
+- Panels slide up from the bottom in 250 ms, and everything but the word being changed dims and blurs. They close at once, and a change of content inside an open panel does not slide. With reduced motion they open at once too. The mockups have no motion here.
 - A spin cuts through 19 titles in about 3.1 seconds. The mockups have 9 titles in 2.3 seconds.

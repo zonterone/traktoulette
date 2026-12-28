@@ -13,6 +13,15 @@
   --font-display: "League Gothic", Impact, sans-serif;
   --font-body: Barlow, "Arial Narrow", sans-serif;
 
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --animate-rise: rise 250ms var(--ease-out);
+
+  @keyframes rise {
+    from {
+      translate: 0 100%;
+    }
+  }
+
   --text-*: initial;
   --text-spin: 84px;
   --text-phrase: 62px;
@@ -44,6 +53,17 @@
     color-mix(in oklch, var(--color-ground) 97%, transparent) 100px,
     var(--color-ground) 140px
   );
+}
+
+@utility recede {
+  transition:
+    opacity 250ms var(--ease-out),
+    filter 250ms var(--ease-out);
+
+  &[data-dim="true"] {
+    opacity: 50%;
+    filter: blur(2.5px);
+  }
 }
 
 @layer base {

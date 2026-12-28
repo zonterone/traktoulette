@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useStore } from "zustand";
 import { BackButton } from "../ui/back-button";
 import { Row } from "../ui/row";
+import { Sheet } from "../ui/sheet";
 import { Switch } from "../ui/switch";
 import { useSignOut } from "../use-sign-out";
 import { Account } from "./account";
@@ -48,7 +49,11 @@ export const Settings = () => {
           Traktoulette uses Trakt but is not endorsed or certified by Trakt.
         </p>
       </div>
-      {isAsking && <SignOutPanel onSignOut={leave} onCancel={() => setAsking(false)} />}
+      {isAsking && (
+        <Sheet>
+          <SignOutPanel onSignOut={leave} onCancel={() => setAsking(false)} />
+        </Sheet>
+      )}
     </div>
   );
 };
