@@ -20,7 +20,7 @@ export const FilterPanel = ({ filter, onClose }: Props) => {
   const size = pool(data, today(), filters).length;
 
   return (
-    <div className="absolute inset-x-0 inset-be-0 flex max-block-[58%] flex-col border-bs-2 border-signal bg-ground px-5 pbs-1 pbe-3">
+    <div className="flex min-block-0 flex-col px-5 pbs-1 pbe-3">
       <div className="mbe-1 flex items-center justify-between">
         <h2 id={title} className="text-ui font-semibold">{titles[filter]}</h2>
         <TextAction label={movies.length === 0 ? "Done" : `Done (${size})`} onClick={onClose} />

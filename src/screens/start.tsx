@@ -9,6 +9,7 @@ import { FilterWord } from "../ui/filter-word";
 import { IconButton } from "../ui/icon-button";
 import { LastPick } from "../ui/last-pick";
 import { Message } from "../ui/message";
+import { Sheet } from "../ui/sheet";
 import { SpinButton } from "../ui/spin-button";
 import { TextAction } from "../ui/text-action";
 import { useSpin } from "../use-spin";
@@ -134,7 +135,10 @@ export const Start = () => {
 
   return (
     <div className="relative flex min-block-0 flex-1 flex-col">
-      <header className="flex block-13 flex-none items-center justify-between ps-5 pe-2.5">
+      <header
+        data-dim={open !== null}
+        className="recede flex block-13 flex-none items-center justify-between ps-5 pe-2.5"
+      >
         <h1 className="text-lead leading-none font-semibold">Traktoulette</h1>
         <IconButton label="Settings" onClick={() => void navigate({ to: "/settings" })}>
           <svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -147,15 +151,27 @@ export const Start = () => {
       <div className="flex min-block-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-1 [scrollbar-width:none]">
         <p className="flex flex-wrap gap-x-[0.22em] font-display text-filters leading-[1.12] text-muted uppercase">
           {phrase(filters, thisYear()).map(({ key, before, ...word }) => (
-            <span key={key} className="inline-flex max-inline-full flex-wrap gap-x-[0.22em]">
-              <span>{before}</span>
+            <span
+              key={key}
+              data-dim={open !== null && open !== key}
+              className="recede inline-flex max-inline-full flex-wrap gap-x-[0.22em]"
+            >
+              <span data-dim={open === key} className="recede">{before}</span>
               <FilterWord {...word} isOpen={open === key} onClick={() => setOpen(open === key ? null : key)} />
             </span>
           ))}
         </p>
       </div>
-      {open !== null && <FilterPanel key={open} filter={open} onClose={() => setOpen(null)} />}
-      <div className="flex-none" style={{ visibility: open === null ? "visible" : "hidden" }}>
+      {open !== null && (
+        <Sheet>
+          <FilterPanel key={open} filter={open} onClose={() => setOpen(null)} />
+        </Sheet>
+      )}
+      <div
+        data-covered={open !== null}
+        className="flex-none data-[covered=true]:opacity-0 motion-safe:data-[covered=true]:transition-[opacity,visibility] motion-safe:data-[covered=true]:duration-250"
+        style={{ visibility: open === null ? "visible" : "hidden" }}
+      >
         <Connection />
       </div>
     </div>

@@ -10,6 +10,7 @@ import { traktPage } from "../trakt-movie";
 import { BackButton } from "../ui/back-button";
 import { Cell } from "../ui/cell";
 import { Message } from "../ui/message";
+import { Sheet } from "../ui/sheet";
 import { SpinButton } from "../ui/spin-button";
 import { TextAction } from "../ui/text-action";
 import { TextLink } from "../ui/text-link";
@@ -140,26 +141,29 @@ export const MovieCard = () => {
           onClick={() => setQuestion({ about: "date", score: null })}
         />
       </div>
-      {match(question)
-        .with(null, () => null)
-        .with({ about: "score" }, () => (
-          <RatePanel
-            score={score}
-            onPick={rate}
-            onCancel={() => setQuestion(null)}
-          />
-        ))
-        .with({ about: "date" }, ({ score: picked }) => (
-          <WhenPanel
-            movie={movie}
-            onAnswer={(watchedAt) => {
-              recorder.record({ movieId: movie.id, watchedAt, score: picked });
-              setQuestion(null);
-            }}
-            onCancel={() => setQuestion(null)}
-          />
-        ))
-        .exhaustive()}
+      {question !== null && (
+        <Sheet>
+          {match(question)
+            .with({ about: "score" }, () => (
+              <RatePanel
+                score={score}
+                onPick={rate}
+                onCancel={() => setQuestion(null)}
+              />
+            ))
+            .with({ about: "date" }, ({ score: picked }) => (
+              <WhenPanel
+                movie={movie}
+                onAnswer={(watchedAt) => {
+                  recorder.record({ movieId: movie.id, watchedAt, score: picked });
+                  setQuestion(null);
+                }}
+                onCancel={() => setQuestion(null)}
+              />
+            ))
+            .exhaustive()}
+        </Sheet>
+      )}
     </div>
   );
 };
