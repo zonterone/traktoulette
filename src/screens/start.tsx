@@ -1,5 +1,5 @@
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 import { match, P } from "ts-pattern";
 import { useStore } from "zustand";
 import { type FilterKey, phrase } from "../filters";
@@ -133,9 +133,14 @@ export const Start = () => {
   const navigate = useNavigate();
   const [open, setOpen] = useState<FilterKey | null>(null);
 
+  const dismiss = ({ target }: MouseEvent) => {
+    if (target instanceof Element && target.closest("button, [data-sheet]") === null) setOpen(null);
+  };
+
   return (
-    <div className="relative flex min-block-0 flex-1 flex-col">
+    <div onClick={dismiss} className="relative flex min-block-0 flex-1 flex-col">
       <header
+        inert={open !== null}
         data-dim={open !== null}
         className="recede flex block-13 flex-none items-center justify-between ps-5 pe-2.5"
       >

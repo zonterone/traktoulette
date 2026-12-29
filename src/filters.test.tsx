@@ -62,6 +62,28 @@ test("the options cover Spin until Done", async () => {
   expect(await spin(1)).toBeEnabled();
 });
 
+test("a tap outside the options closes them, and a tap on another word opens its options", async () => {
+  await signIn();
+  const { user } = launch("/");
+  await spin(1);
+
+  await user.click(button("Genres: any genre"));
+  await user.click(screen.getByRole("heading", { name: "Genres, choose several" }));
+  await user.click(screen.getByRole("group", { name: "Genres, choose several" }));
+  expect(screen.getByRole("group", { name: "Genres, choose several" })).toBeVisible();
+
+  await user.click(screen.getByText("Tonight"));
+  expect(screen.queryByRole("group")).not.toBeInTheDocument();
+
+  await user.click(button("Genres: any genre"));
+  await user.click(screen.getByRole("heading", { name: "Traktoulette" }));
+  expect(screen.queryByRole("group")).not.toBeInTheDocument();
+
+  await user.click(button("Genres: any genre"));
+  await user.click(button("From year: any year"));
+  expect(screen.getByRole("group", { name: "From year" })).toBeVisible();
+});
+
 test("the lists of years go up to the current decade and the current year", async () => {
   await signIn();
   vi.setSystemTime(new Date(2031, 0, 1, 12));
