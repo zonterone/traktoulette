@@ -15,6 +15,37 @@ const apply = fromAsyncThrowable(
   (error) => error,
 );
 
+const register = (container: ServiceWorkerContainer) => container.register("/sw.js", { updateViaCache: "none" });
+
+const find = fromAsyncThrowable(
+  async (container: ServiceWorkerContainer) => {
+    const registration = await register(container);
+    // While the first version is still installing there is nothing to update, and update() may reject.
+    if (registration.active !== null) await registration.update();
+    return { registration, incoming: registration.installing };
+  },
+  (error) => error,
+);
+
+const installed = (worker: ServiceWorker) =>
+  new Promise<boolean>((resolve) => {
+    const look = () => {
+      if (worker.state !== "installing") resolve(worker.state !== "redundant");
+    };
+    worker.addEventListener("statechange", look);
+    look();
+  });
+
+export const checkForUpdate = async (container: ServiceWorkerContainer) => {
+  const found = await find(container).orTee(console.error);
+  if (found.isErr()) return "unreachable";
+  const { registration, incoming } = found.value;
+  if (incoming !== null && !(await installed(incoming))) return "broken";
+  if (registration.waiting === null) return "latest";
+  await apply(registration.waiting).orTee(console.error);
+  return "postponed";
+};
+
 export const keepUpdated = async (container: ServiceWorkerContainer, start: () => void) => {
   let isControlled = container.controller !== null;
   let isTouched = false;
@@ -34,10 +65,7 @@ export const keepUpdated = async (container: ServiceWorkerContainer, start: () =
   if (waiting !== null) await apply(waiting).orTee(console.error);
   start();
 
-  const registered = await fromPromise(
-    container.register("/sw.js", { updateViaCache: "none" }),
-    (error) => error,
-  ).orTee(console.error);
+  const registered = await fromPromise(register(container), (error) => error).orTee(console.error);
   if (registered.isErr()) return;
   const registration = registered.value;
 

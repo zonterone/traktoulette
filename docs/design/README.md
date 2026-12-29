@@ -1,6 +1,6 @@
 # Design
 
-Snapshot of the Traktoulette canvas made in Claude Design, taken on 2026-12-27. It fixes the look, the texts and the behavior of every screen. The filter phrase and options in `CutsStart.dc.html` and `UIBehavior.dc.html` were changed here on 2026-12-28, not on the canvas. So were the heights of Spin, the scores and the answers to “When watched?”: with Rate, Watched and Spin again they now share one block of 118 px.
+Snapshot of the Traktoulette canvas made in Claude Design, taken on 2026-12-27. It fixes the look, the texts and the behavior of every screen. The filter phrase and options in `CutsStart.dc.html` and `UIBehavior.dc.html` were changed here on 2026-12-28, not on the canvas. So were the heights of Spin, the scores and the answers to “When watched?”: with Rate, Watched and Spin again they now share one block of 118 px. The version in `CutsSettings.dc.html` was added here on 2026-12-29.
 
 The `.dc.html` files are mockups to read, not code to import: they need the canvas runtime (`support.js`), which is not here. Take values, texts and states from them and write the app's own components.
 
