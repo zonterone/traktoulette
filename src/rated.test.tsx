@@ -158,14 +158,20 @@ test("Undo after two changes of a sent score returns the sent one", async () => 
   expect(trakt.writes()).toHaveLength(3);
 });
 
+const cancel = () => button("Cancel");
+const title = () => screen.getByRole("heading", { level: 1 });
+
 test.each([
-  ["the score", async () => {}],
-  ["the date", (user: UserEvent) => user.click(button("8"))],
-])("Cancel at %s saves nothing", async (_, proceed) => {
+  ["Cancel", "the score", cancel, async () => {}],
+  ["Cancel", "the date", cancel, (user: UserEvent) => user.click(button("8"))],
+  ["a tap outside", "the score", title, async () => {}],
+  ["a tap outside", "the date", title, (user: UserEvent) => user.click(button("8"))],
+])("%s at %s saves nothing", async (_, _question, target, proceed) => {
   const { trakt, user } = await openCard();
   await user.click(button("Rate"));
   await proceed(user);
-  await user.click(button("Cancel"));
+  expect(screen.getByRole("dialog")).toBeVisible();
+  await user.click(target());
 
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expectUntouched();

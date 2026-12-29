@@ -1,5 +1,5 @@
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
-import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { match, P } from "ts-pattern";
 import { useStore } from "zustand";
 import { type FilterKey, phrase } from "../filters";
@@ -11,6 +11,7 @@ import { LastPick } from "../ui/last-pick";
 import { Message } from "../ui/message";
 import { Sheet } from "../ui/sheet";
 import { SpinButton } from "../ui/spin-button";
+import { tapOutside } from "../ui/tap-outside";
 import { TextAction } from "../ui/text-action";
 import { useSpin } from "../use-spin";
 import { useWatchlist } from "../use-watchlist";
@@ -133,12 +134,8 @@ export const Start = () => {
   const navigate = useNavigate();
   const [open, setOpen] = useState<FilterKey | null>(null);
 
-  const dismiss = ({ target }: MouseEvent) => {
-    if (target instanceof Element && target.closest("button, [data-sheet]") === null) setOpen(null);
-  };
-
   return (
-    <div onClick={dismiss} className="relative flex min-block-0 flex-1 flex-col">
+    <div onClick={tapOutside(() => setOpen(null))} className="relative flex min-block-0 flex-1 flex-col">
       <header
         inert={open !== null}
         data-dim={open !== null}

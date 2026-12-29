@@ -5,9 +5,11 @@ import { BackButton } from "../ui/back-button";
 import { Row } from "../ui/row";
 import { Sheet } from "../ui/sheet";
 import { Switch } from "../ui/switch";
+import { tapOutside } from "../ui/tap-outside";
 import { useSignOut } from "../use-sign-out";
 import { Account } from "./account";
 import { SignOutPanel } from "./sign-out-panel";
+import { Version } from "./version";
 
 export const Settings = () => {
   const { device, trakt, recorder } = useRouteContext({ from: "__root__" });
@@ -23,7 +25,7 @@ export const Settings = () => {
   };
 
   return (
-    <div className="relative flex min-block-0 flex-1 flex-col">
+    <div onClick={tapOutside(() => setAsking(false))} className="relative flex min-block-0 flex-1 flex-col">
       <header className="flex-none ps-2">
         <BackButton />
       </header>
@@ -45,6 +47,7 @@ export const Settings = () => {
             onSignOut={() => (recorder.unsent.getState().choices.length > 0 ? setAsking(true) : leave())}
           />
         )}
+        <Version />
         <p className="flex-none border-bs-2 border-panel px-5 pbs-3 text-caption leading-[1.3] text-muted">
           Traktoulette uses Trakt but is not endorsed or certified by Trakt.
         </p>

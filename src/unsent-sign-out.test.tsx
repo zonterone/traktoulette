@@ -26,14 +26,17 @@ const leaveUnsent = async () => {
   return app;
 };
 
-test("Sign out with unsent choices asks first, and Cancel keeps them", async () => {
+test.each([
+  ["Cancel", () => button("Cancel")],
+  ["a tap outside", () => screen.getByRole("heading", { name: "Settings" })],
+])("Sign out with unsent choices asks first, and %s keeps them", async (_, target) => {
   const { trakt, user } = await leaveUnsent();
   await openSettings(user);
 
   await user.click(button("Sign out"));
   const question = screen.getByRole("dialog", { name: "Sign out?" });
   expect(question).toHaveTextContent("Ratings not sent yet will be lost.");
-  await user.click(within(question).getByRole("button", { name: "Cancel" }));
+  await user.click(target());
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.getByText("Trakt account")).toBeVisible();
 
