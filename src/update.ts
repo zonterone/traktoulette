@@ -17,10 +17,17 @@ const apply = fromAsyncThrowable(
 
 export const keepUpdated = async (container: ServiceWorkerContainer, start: () => void) => {
   let isControlled = container.controller !== null;
+  let isTouched = false;
   container.addEventListener("controllerchange", () => {
     if (isControlled) window.location.reload();
     isControlled = true;
   });
+
+  const touch = () => {
+    isTouched = true;
+  };
+  document.addEventListener("pointerdown", touch, { capture: true });
+  document.addEventListener("keydown", touch, { capture: true });
 
   const known = (await fromPromise(container.getRegistration(), (error) => error)).unwrapOr(undefined);
   const waiting = known?.waiting ?? null;
@@ -34,8 +41,17 @@ export const keepUpdated = async (container: ServiceWorkerContainer, start: () =
   if (registered.isErr()) return;
   const registration = registered.value;
 
+  const applyUntouched = () => {
+    if (registration.waiting === null || !isControlled || isTouched) return;
+    void apply(registration.waiting).orTee(console.error);
+  };
+  const follow = () => registration.installing?.addEventListener("statechange", applyUntouched);
+  registration.addEventListener("updatefound", follow);
+  follow();
+
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
+    isTouched = false;
     if (registration.waiting !== null) {
       void apply(registration.waiting).orTee(console.error);
       return;

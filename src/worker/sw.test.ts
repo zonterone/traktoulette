@@ -10,13 +10,13 @@ const script = (build: string) => `run("${build}")`;
 
 const shell = (build: string) => ({
   build,
+  page: page(build),
   files: [
-    { path: "/", content: page(build) },
-    { path: `/assets/${build}.js`, content: script(build) },
-  ].map(({ path, content }) => ({
-    path,
-    integrity: `sha256-${createHash("sha256").update(content).digest("base64")}`,
-  })),
+    {
+      path: `/assets/${build}.js`,
+      integrity: `sha256-${createHash("sha256").update(script(build)).digest("base64")}`,
+    },
+  ],
 });
 
 const phone = () => {
@@ -180,7 +180,7 @@ test("Trakt data, tokens and sign-in answers are never kept", async () => {
   expect(await worker.open("/callback?code=secret&state=1")).toBe(page("A"));
 
   expect(kept()).toEqual(shellOnly);
-  expect(shellOnly).toEqual([`${ORIGIN}/`, `${ORIGIN}/assets/A.js`]);
+  expect(shellOnly).toEqual([`${ORIGIN}/assets/A.js`, `${ORIGIN}/`]);
 });
 
 test("a new version waits, and the running one stays whole until it takes over", async () => {
@@ -202,7 +202,7 @@ test("a new version waits, and the running one stays whole until it takes over",
   await next.activate();
   expect(await next.open("/")).toBe(page("B"));
   expect(await (await next.ask("/assets/B.js"))?.text()).toBe(script("B"));
-  expect(kept()).toEqual([`${ORIGIN}/`, `${ORIGIN}/assets/B.js`]);
+  expect(kept()).toEqual([`${ORIGIN}/assets/B.js`, `${ORIGIN}/`]);
 });
 
 test("a new version keeps the posters", async () => {
@@ -227,6 +227,17 @@ test("a half-published version is refused", async () => {
   const next = await phone().worker("B");
 
   await expect(next.install()).rejects.toThrow();
+});
+
+test("a page that the host adds scripts to does not stop a new version", async () => {
+  server.use(
+    http.get(`${ORIGIN}/`, () => HttpResponse.html(`${page("A")}<script src="https://host.example/beacon.js"></script>`)),
+  );
+  const worker = await phone().worker("A");
+  await worker.install();
+  await worker.activate();
+
+  expect(await worker.open("/")).toBe(page("A"));
 });
 
 test("taking over leaves alone a still newer version that is being downloaded", async () => {

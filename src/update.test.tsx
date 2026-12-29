@@ -8,7 +8,11 @@ import { keepUpdated } from "./update";
 
 const waitingVersion = () => {
   const activate = vi.fn<(message: string) => void>();
-  const registration = { waiting: { postMessage: activate }, update: async () => {} };
+  const registration = Object.assign(new EventTarget(), {
+    waiting: { postMessage: activate },
+    installing: null,
+    update: async () => {},
+  });
   const container = Object.assign(new EventTarget(), {
     controller: {},
     getRegistration: async () => undefined,
@@ -47,4 +51,41 @@ test("the app opens even when a waiting version cannot be applied", async () => 
 
   expect(await spinButton()).toBeVisible();
   expect(screen.getByText("Traktoulette")).toBeVisible();
+});
+
+const downloadedVersion = () => {
+  const { activate, registration } = waitingVersion();
+  const worker = Object.assign(new EventTarget(), { postMessage: activate });
+  Object.assign(registration, { waiting: null });
+  const download = async () => {
+    Object.assign(registration, { installing: worker });
+    registration.dispatchEvent(new Event("updatefound"));
+    Object.assign(registration, { installing: null, waiting: worker });
+    worker.dispatchEvent(new Event("statechange"));
+    await pass(10 * SECOND);
+  };
+  return { activate, download };
+};
+
+test("a version downloaded before the first tap is applied at once", async () => {
+  const { activate, download } = downloadedVersion();
+  await openCard();
+  await keepUpdated(navigator.serviceWorker, () => {});
+
+  await download();
+  expect(activate).toHaveBeenCalledWith("activate");
+});
+
+test("a version downloaded after a tap is applied on the next return", async () => {
+  const { activate, download } = downloadedVersion();
+  const { user } = await openCard();
+  await keepUpdated(navigator.serviceWorker, () => {});
+  await user.click(button("Rate"));
+
+  await download();
+  expect(activate).not.toHaveBeenCalled();
+
+  comeBackAfter(SECOND);
+  await pass(10 * SECOND);
+  expect(activate).toHaveBeenCalledWith("activate");
 });

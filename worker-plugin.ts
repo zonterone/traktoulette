@@ -29,12 +29,13 @@ export const serviceWorker = (): Plugin => {
           // Not served by the host, so the worker would never finish installing.
           .filter((name) => !/^[._]/.test(name))
           .map((name) => ({ name, content: readFileSync(`${publicDir}/${name}`) }));
-        const files = [...built, ...copied].map(({ name, content }) => ({
-          path: name === "index.html" ? "/" : `/${name}`,
-          integrity: `sha256-${digest(content, "base64")}`,
-        }));
-        const build = digest(JSON.stringify(files) + worker.code, "hex").slice(0, 12);
-        worker.code = `const SHELL=${JSON.stringify({ build, files })};${worker.code}`;
+        const page = built.find(({ name }) => name === "index.html")?.content.toString();
+        if (page === undefined) throw new Error("the build has no index.html");
+        const files = [...built, ...copied]
+          .filter(({ name }) => name !== "index.html")
+          .map(({ name, content }) => ({ path: `/${name}`, integrity: `sha256-${digest(content, "base64")}` }));
+        const build = digest(JSON.stringify({ page, files }) + worker.code, "hex").slice(0, 12);
+        worker.code = `const SHELL=${JSON.stringify({ build, page, files })};${worker.code}`;
       },
     },
   };
