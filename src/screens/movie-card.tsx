@@ -12,6 +12,7 @@ import { Cell } from "../ui/cell";
 import { Message } from "../ui/message";
 import { Sheet } from "../ui/sheet";
 import { SpinButton } from "../ui/spin-button";
+import { tapOutside } from "../ui/tap-outside";
 import { TextAction } from "../ui/text-action";
 import { TextLink } from "../ui/text-link";
 import { useSpin } from "../use-spin";
@@ -69,7 +70,10 @@ export const MovieCard = () => {
   };
 
   return (
-    <div className="relative -mbs-(--top-space) flex min-block-0 flex-1 flex-col">
+    <div
+      onClick={tapOutside(() => setQuestion(null))}
+      className="relative -mbs-(--top-space) flex min-block-0 flex-1 flex-col"
+    >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 inset-bs-0 z-10 block-[calc(var(--top-space)*1.4)] bg-linear-to-b from-ground/80 via-ground/55 to-transparent"

@@ -5,6 +5,7 @@ import { BackButton } from "../ui/back-button";
 import { Row } from "../ui/row";
 import { Sheet } from "../ui/sheet";
 import { Switch } from "../ui/switch";
+import { tapOutside } from "../ui/tap-outside";
 import { useSignOut } from "../use-sign-out";
 import { Account } from "./account";
 import { SignOutPanel } from "./sign-out-panel";
@@ -23,7 +24,7 @@ export const Settings = () => {
   };
 
   return (
-    <div className="relative flex min-block-0 flex-1 flex-col">
+    <div onClick={tapOutside(() => setAsking(false))} className="relative flex min-block-0 flex-1 flex-col">
       <header className="flex-none ps-2">
         <BackButton />
       </header>
