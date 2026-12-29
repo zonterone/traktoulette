@@ -1,11 +1,11 @@
 declare const self: ServiceWorkerGlobalScope;
-declare const SHELL: { build: string; files: { path: string; integrity: string }[] };
+declare const SHELL: { build: string; page: string; files: { path: string; integrity: string }[] };
 
 const CURRENT = `shell-${SHELL.build}`;
 const POSTERS = "posters";
 const POSTER_LIMIT = 200;
 
-const paths = new Set(SHELL.files.map(({ path }) => path));
+const paths = new Set(["/", ...SHELL.files.map(({ path }) => path)]);
 
 const install = async () => {
   const cache = await caches.open(CURRENT);
@@ -14,6 +14,8 @@ const install = async () => {
       ({ path, integrity }) => new Request(new URL(path, self.location.origin), { integrity, cache: "no-cache" }),
     ),
   );
+  // Cloudflare adds scripts to the page it serves, so a downloaded copy would never match its checksum.
+  await cache.put("/", new Response(SHELL.page, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
 };
 
 const dropOldShells = async () => {
